@@ -43,10 +43,20 @@ Out of scope, by design:
   them.
 - Encoding `Status::$details` as grpc-status-details-bin: it needs protobuf.
 
-## ASVS 5.0, level 1
+## ASVS 5.0 requirement map
 
-The relevant requirements are input validation at the protocol boundary
-(metadata, names, framing, timeouts), output encoding of header values,
-error handling that does not leak internals, and authentication by client
-certificates without trusting client-supplied metadata; the threat model
-above maps them. The package stores no credentials and keeps no sessions.
+The target is level 1; level 2 rows are listed where the package already
+helps. ASVS verifies applications, so each row names what the package does
+and what stays with the application; the threat model above gives the
+reasoning. The package stores no credentials and keeps no sessions.
+Requirement texts:
+[OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0).
+
+| Requirement | Level | What the package does | Left to the application | Evidence |
+|---|---|---|---|---|
+| V1.2.1 output encoding (headers) | 1 | `grpc-message` is percent-encoded outside printable ASCII; metadata refuses keys outside the grammar, `grpc-` keys and non-printable values, so no CR, LF or NUL reaches a header (ADR-006) | — | `aStatusMessageIsPercentEncodedOutsidePrintableAscii`, `keysOutsideTheGrammarAreRefused`, `grpcKeysBelongToTheProtocol`, `asciiValuesHoldPrintableAsciiOnly` |
+| V2.2.1 input validation | 1 | service and method names follow the protobuf identifier grammar; a service registered with descriptors sees only its declared methods; deadlines are checked before and after the call | — | `aDescriptorWithAMalformedNameIsRefused`, `aDescribedServiceNeverSeesAnUnknownMethod`, `aCallPastItsDeadlineIsNotStarted`, `aCallThatOutlivesItsDeadlineEndsWithDeadlineExceeded` |
+| V4.1.3 headers from intermediaries | 2 | proxy metadata (`x-forwarded-client-cert`, `x-ssl-client-dn`) counts only from a peer in `TlsConfiguration::$trustedProxies` and is removed for everyone else; the transport's own TLS result travels in an attribute a client cannot set and wins over proxy metadata | list only the proxies that set these headers | `aClientCannotForgeProxyMetadata`, `attributesAreServerSideValues`, `theTransportsCertificateWinsOverProxyMetadata` |
+| V12.1.3 client certificates | 2 | an XFCC header with more than one element, or malformed, refuses the call; DN escapes survive; pins refuse a certificate without a fingerprint; the validity period is checked on an injected clock; a proxy that reports a failed verification refuses the call | decide authorization from the certificate's DN in the service | `anAmbiguousOrMalformedForwardedCertificateRefusesTheCall`, `onlyQuotesAreUnescapedSoDnEscapesSurvive`, `pinningRefusesUnpinnedCertificatesAndThoseWithoutFingerprint`, `aCertificateOutsideItsValidityPeriodIsRefused`, `aProxyThatReportsAFailedVerificationRefusesTheCall` |
+| V15.2.2 resource-demanding functionality | 2 | the 4-byte length prefix is checked against the receive limit (4 MiB) before the message is buffered (RESOURCE_EXHAUSTED) | set rate, concurrency and decompression limits in the transport | `theLimitIsCheckedFromThePrefix`, `theLimitIsAtLeastOneByte` |
+| V16.5.1 generic error messages | 2 | an unexpected exception becomes INTERNAL with a fixed message and the detail goes to the server-side reporter; statuses for unknown services and methods are fixed text | — | `anyOtherExceptionIsReportedAndBecomesAFixedInternalError`, `aFailingReporterStillAnswersInternal`, `anUnknownServiceIsUnimplemented` |
