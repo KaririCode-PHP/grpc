@@ -1,13 +1,42 @@
 # KaririCode gRPC
 
-The server layer of gRPC for PHP 8.4: services and method descriptors, an
-interceptor pipeline, a dispatcher that maps every outcome to a gRPC status
-and enforces deadlines, the wire rules a transport needs (length-prefixed
-messages, grpc-timeout, grpc-message, metadata), client-certificate trust,
-and the bridge to [kariricode/router](https://github.com/KaririCode-PHP/router).
-HTTP/2 itself belongs to the transport that carries the calls.
-
 [![CI](https://github.com/KaririCode-PHP/grpc/actions/workflows/ci.yml/badge.svg)](https://github.com/KaririCode-PHP/grpc/actions/workflows/ci.yml)
+[![Packagist](https://img.shields.io/packagist/v/kariricode/grpc)](https://packagist.org/packages/kariricode/grpc)
+[![PHP](https://img.shields.io/badge/PHP-%5E8.4-777BB4)](composer.json)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
+[![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%201-blue)](SECURITY.md)
+
+gRPC server layer: services, interceptors, deadlines, status mapping, message framing and client-certificate trust.
+
+A dispatcher maps every outcome to a gRPC status and enforces deadlines; the
+package also holds the wire rules a transport needs (length-prefixed messages,
+`grpc-timeout`, `grpc-message`, metadata) and the bridge to
+[kariricode/router](https://github.com/KaririCode-PHP/router). HTTP/2 itself
+belongs to the transport that carries the calls.
+
+## Contents
+
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Interceptors](#interceptors)
+- [In a transport](#in-a-transport)
+- [Client certificates (mTLS)](#client-certificates-mtls)
+- [Routing](#routing)
+- [Errors](#errors)
+- [Conformance](#conformance)
+- [Development](#development)
+- [Documentation](#documentation)
+- [Security](#security)
+- [Contributing](#contributing)
+- [Changelog](#changelog)
+- [License](#license)
+
+## Requirements
+
+Requires PHP 8.4. ext-openssl is suggested: with it, a PEM forwarded by a
+proxy gives the certificate's validity dates.
 
 ## Installation
 
@@ -15,10 +44,7 @@ HTTP/2 itself belongs to the transport that carries the calls.
 composer require kariricode/grpc
 ```
 
-Requires PHP 8.4. ext-openssl is suggested: with it, a PEM forwarded by a
-proxy gives the certificate's validity dates.
-
-## A service
+## Usage
 
 ```php
 use KaririCode\Grpc\Codec\JsonCodec;
@@ -156,6 +182,19 @@ from block 1900–1999 (prefix `GRPC`):
 
 Messages name the rule that failed and never repeat a value the client sent.
 
+## Conformance
+
+| Standard | Declared in `composer.json` |
+|---|---|
+| KaririCode Specification | V4.3.3 |
+| ARFA | 1.3, level 1 |
+| OWASP ASVS | 5.0, level 1 |
+| Error codes | GRPC 1900–1999 |
+
+The ASVS 5.0 requirements, one by one, with the tests behind them:
+[SECURITY.md](SECURITY.md#asvs-50-requirement-map). The quality gates and their
+latest results: [QD-V433-COMPLIANCE](docs/quality/QD-V433-COMPLIANCE.md).
+
 ## Development
 
 ```bash
@@ -179,6 +218,22 @@ composer security   # composer audit (runtime and toolchain), secret scan
 | [Quality report](docs/quality/QD-V433-COMPLIANCE.md) | Spec V4.3.3 gates and deviations |
 | [Security policy](SECURITY.md) | reporting, threat model |
 
+## Security
+
+Report a vulnerability privately, as [SECURITY.md](SECURITY.md) describes;
+please do not open a public issue.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the setup and the code rules.
+Questions and bug reports go to
+[GitHub issues](https://github.com/KaririCode-PHP/grpc/issues); pull requests
+must pass `composer check`.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
+
 ## License
 
-MIT. See [LICENSE](LICENSE).
+[MIT](LICENSE) © Kariri PHP Framework
