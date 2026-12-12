@@ -23,8 +23,8 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- Requires kariricode/exception `^2.1` (and through it kariricode/contract
-  `^2.14.1`).
+- Requires kariricode/exception `^2.1` and kariricode/contract `^2.14.1`,
+  whose `ValidationError` `Status` reads.
 
 ## [4.0.0] — 2026-11-27
 

@@ -49,7 +49,9 @@ component code, field errors, delay and cause.
 - The generic message of an internal error changes from "Internal error" to
   the text of kariricode/exception, "The server could not complete the
   request."
-- The package requires kariricode/exception `^2.1`.
+- The package requires kariricode/exception `^2.1`, and kariricode/contract
+  `^2.14.1` directly: `Status` reads the field errors of a `Failure`, which
+  are contract types.
 
 ## Alternatives Considered
 

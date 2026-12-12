@@ -369,13 +369,14 @@ final class SpecConformanceTest extends TestCase
         self::assertSame(
             [
                 'php' => '^8.4',
+                'kariricode/contract' => '^2.14.1',
                 'kariricode/exception' => '^2.1',
                 'kariricode/http' => '^4.0',
                 'kariricode/router' => '^4.1',
                 'psr/clock' => '^1.0',
             ],
             $composer['require'],
-            'Spec V4.3.3 §31: coupling through the integrator packages and PSR-20; 2.1 is the first exception release with Failure (ADR-007)',
+            'Spec V4.3.3 §31: coupling through the contracts, the integrator packages and PSR-20; 2.1 is the first exception release with Failure, whose field errors are contract types (ADR-007)',
         );
         self::assertArrayNotHasKey('require-dev', $composer, 'the toolchain comes from devkit.php (ADR-004)');
         self::assertSame(['version' => '1.3', 'level' => 1], $composer['extra']['kariricode']['arfa'], '§29.3 G4');
@@ -388,7 +389,7 @@ final class SpecConformanceTest extends TestCase
     public function theRouterAndHttpAreImportedOnlyByTheIntegration(): void
     {
         $found = [];
-        $allowed = ['KaririCode\Grpc', 'KaririCode\Exception', 'Psr\Clock'];
+        $allowed = ['KaririCode\Grpc', 'KaririCode\Contract', 'KaririCode\Exception', 'Psr\Clock'];
 
         foreach (self::files() as $relative => $file) {
             preg_match_all('/^use ((?:KaririCode|Psr)\\\\[A-Za-z]+)\\\\/m', (string) file_get_contents($file), $imports);
