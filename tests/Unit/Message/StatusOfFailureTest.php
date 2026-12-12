@@ -70,7 +70,7 @@ final class StatusOfFailureTest extends TestCase
     #[Test]
     public function theCodeFieldErrorsAndDelayBecomeDetails(): void
     {
-        $invalid = Status::of(Failure::invalid(self::result([self::error('items.0.sku', 'required', 'The SKU is required.')])));
+        $invalid = Status::of(Failure::invalid(self::validationResult([self::error('items.0.sku', 'required', 'The SKU is required.')])));
         $exhausted = Status::of(Failure::of(self::exhausted(12)));
         $plain = Status::of(Failure::of(new class ('no cart') extends \OutOfBoundsException implements NotFound {}));
 
@@ -99,7 +99,7 @@ final class StatusOfFailureTest extends TestCase
     /**
      * @param list<ValidationError> $errors
      */
-    private static function result(array $errors): ValidationResult
+    private static function validationResult(array $errors): ValidationResult
     {
         return new readonly class ($errors) implements ValidationResult {
             public bool $isValid;
