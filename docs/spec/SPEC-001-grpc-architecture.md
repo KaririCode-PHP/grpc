@@ -14,7 +14,8 @@ kariricode/router. It does not implement HTTP/2, TLS or compression, and it
 does not serve streaming calls in 4.0; a transport (an HTTP/2 server) carries
 the calls and uses these types.
 
-Dependencies: `kariricode/exception` ^2.0.2 (family bases, code table),
+Dependencies: `kariricode/contract` ^2.14.1 (the field errors of a
+failure), `kariricode/exception` ^2.1 (family bases, code table, `Failure`),
 `kariricode/http` ^4.0 (TLS configuration and client certificates) and
 `kariricode/router` ^4.1, both imported only by `src/Integration`, and
 `psr/clock` ^1.0. ext-openssl is suggested for forwarded PEMs.
@@ -76,7 +77,7 @@ protobuf classes or `JsonCodec` and answers with `GrpcResponse::ok()` or
 | described service, undeclared method | UNIMPLEMENTED "Unknown method" |
 | method declared as streaming | UNIMPLEMENTED |
 | `StatusException` from a service or interceptor | its status |
-| any other exception | INTERNAL "Internal error"; the reporter gets the exception |
+| any other exception | `Status::of(Failure::of($e))`: the code of its kariricode/exception category (ADR-007); a fault of the server is INTERNAL with a generic message and goes to the reporter |
 | deadline passed while the call ran | DEADLINE_EXCEEDED; the answer is dropped |
 | otherwise | the service's response |
 

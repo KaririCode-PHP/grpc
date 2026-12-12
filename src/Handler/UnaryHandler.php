@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Grpc\Handler;
 
+use KaririCode\Exception\Failure;
 use KaririCode\Grpc\Contract\ServiceHandler;
 use KaririCode\Grpc\Enum\CallType;
 use KaririCode\Grpc\Exception\StatusException;
@@ -20,9 +21,11 @@ use Psr\Clock\ClockInterface;
  * whose deadline has passed gets DEADLINE_EXCEEDED, before the work and
  * after it; an unknown service, a method a described service does not
  * declare, and a streaming method get UNIMPLEMENTED; a StatusException
- * becomes its status; any other exception goes to the error reporter and
- * becomes INTERNAL with a fixed message, so no exception text reaches the
- * client.
+ * becomes its status; any other exception becomes the status of its
+ * kariricode/exception Failure (Status::of(), KaririCode Specification
+ * ADR-001): a NotFound is NOT_FOUND, an open circuit UNAVAILABLE. A fault
+ * of the server goes to the error reporter and becomes INTERNAL with a
+ * generic message, so its text never reaches the client.
  *
  * ARFA 1.3: P2 (the dispatch stage). Spec V4.3.3: final readonly.
  *
@@ -32,7 +35,7 @@ use Psr\Clock\ClockInterface;
  * Thread-safety: immutable; safe to share between calls.
  *
  * Side effects: those of the interceptors and services; calls the
- * reporter for unexpected exceptions.
+ * reporter for each fault of the server.
  *
  * Example:
  *
@@ -52,7 +55,7 @@ final readonly class UnaryHandler
     private \Closure $onError;
 
     /**
-     * @param (\Closure(\Throwable, GrpcRequest): void)|null $onError reporter for unexpected exceptions
+     * @param (\Closure(\Throwable, GrpcRequest): void)|null $onError reporter for the faults of the server
      */
     public function __construct(
         private ServiceRegistry $registry,
@@ -108,9 +111,13 @@ final readonly class UnaryHandler
         } catch (StatusException $e) {
             return GrpcResponse::error($e->status);
         } catch (\Throwable $e) {
-            $this->report($e, $request);
+            $failure = Failure::of($e);
 
-            return GrpcResponse::error(Status::internal());
+            if (!$failure->category->isClientFault()) {
+                $this->report($e, $request);
+            }
+
+            return GrpcResponse::error(Status::of($failure));
         }
     }
 

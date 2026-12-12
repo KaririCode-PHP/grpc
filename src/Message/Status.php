@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace KaririCode\Grpc\Message;
 
+use KaririCode\Contract\Result\ValidationError;
+use KaririCode\Exception\Category;
+use KaririCode\Exception\Failure;
 use KaririCode\Grpc\Enum\StatusCode;
 
 /**
@@ -28,9 +31,19 @@ use KaririCode\Grpc\Enum\StatusCode;
  *
  *     return GrpcResponse::error(Status::notFound('No such cart'));
  *     new Status(StatusCode::FailedPrecondition, 'Cart is checked out', [['cart' => 'c-7']]);
+ *     Status::of(Failure::of($exception)); // the code of its category
+ *
+ * of() maps a kariricode/exception Failure as KaririCode Specification
+ * ADR-001 sets: Validation and Protocol to INVALID_ARGUMENT; NotFound,
+ * Unauthenticated, PermissionDenied, ResourceExhausted and
+ * DeadlineExceeded to their namesakes; Conflict to ABORTED; Runtime to
+ * UNAVAILABLE; the faults of the server to INTERNAL. The failure's text is
+ * the message; its code, field errors and delay become details named after
+ * google.rpc's ErrorInfo, BadRequest field violations and RetryInfo.
  *
  * References: gRPC status codes; gRPC over HTTP/2 (Status, Status-Message);
- * google/rpc/status.proto; ADR-001.
+ * google/rpc/status.proto and error_details.proto; Google AIP-193;
+ * KaririCode Specification ADR-001; ADR-001; ADR-007.
  *
  * @see https://grpc.io/docs/guides/error/
  *
@@ -110,5 +123,42 @@ final readonly class Status
     public static function deadlineExceeded(string $message = 'Deadline exceeded'): self
     {
         return new self(StatusCode::DeadlineExceeded, $message);
+    }
+
+    /** The status of a kariricode/exception Failure (KaririCode Specification ADR-001, ADR-007). */
+    public static function of(Failure $failure): self
+    {
+        $details = $failure->code === null ? [] : [['type' => 'ErrorInfo', 'reason' => $failure->code]];
+
+        foreach ($failure->violations as $violation) {
+            $details[] = self::fieldViolation($violation);
+        }
+
+        if ($failure->retryAfterSeconds !== null) {
+            $details[] = ['type' => 'RetryInfo', 'retryDelaySeconds' => $failure->retryAfterSeconds];
+        }
+
+        return new self(self::codeOf($failure->category), $failure->message, $details);
+    }
+
+    /** @return array<string, scalar|null> */
+    private static function fieldViolation(ValidationError $violation): array
+    {
+        return ['type' => 'FieldViolation', 'field' => $violation->field, 'description' => $violation->message, 'reason' => $violation->code];
+    }
+
+    private static function codeOf(Category $category): StatusCode
+    {
+        return match ($category) {
+            Category::Validation, Category::Protocol => StatusCode::InvalidArgument,
+            Category::NotFound => StatusCode::NotFound,
+            Category::Unauthenticated => StatusCode::Unauthenticated,
+            Category::PermissionDenied => StatusCode::PermissionDenied,
+            Category::Conflict => StatusCode::Aborted,
+            Category::ResourceExhausted => StatusCode::ResourceExhausted,
+            Category::DeadlineExceeded => StatusCode::DeadlineExceeded,
+            Category::Runtime => StatusCode::Unavailable,
+            Category::Configuration, Category::ContainerFailure, Category::Internal => StatusCode::Internal,
+        };
     }
 }
