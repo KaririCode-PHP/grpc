@@ -24,6 +24,7 @@ belongs to the transport that carries the calls.
 - [In a transport](#in-a-transport)
 - [Client certificates (mTLS)](#client-certificates-mtls)
 - [Routing](#routing)
+- [Limits](#limits)
 - [Errors](#errors)
 - [Conformance](#conformance)
 - [Compatibility](#compatibility)
@@ -176,6 +177,13 @@ $routes = (new RouteRegistry())->route([CallType::Unary->routerMethod()], '/shop
 $normalized = (new GrpcNormalizer())->normalize($request);
 $match = $routes->match($normalized->method, $normalized->uri);
 ```
+
+## Limits
+
+- Only unary calls are served: streaming calls are described (call types, descriptors, routing) but not served ([ADR-001](docs/adr/ADR-001-dispatch-and-interceptors.md)).
+- Messages are bytes: a handler decodes them with its generated protobuf classes. The only codec is JSON (application/grpc+json); there is no schema-less protobuf codec, because without a schema a decoder would have to guess ([ADR-002](docs/adr/ADR-002-message-model-and-codecs.md)).
+- There is no HTTP/2 server here: the package takes the request your server read and gives back the response to write.
+- Client certificates are trusted only from the proxies you list; a client that reaches the server directly cannot claim one ([ADR-005](docs/adr/ADR-005-client-certificate-trust.md)).
 
 ## Errors
 
