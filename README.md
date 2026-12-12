@@ -47,6 +47,7 @@ composer require kariricode/grpc
 ## Usage
 
 ```php
+// illustrative — $request is the call your HTTP/2 server received
 use KaririCode\Grpc\Codec\JsonCodec;
 use KaririCode\Grpc\Contract\ServiceHandler;
 use KaririCode\Grpc\Handler\UnaryHandler;
@@ -91,8 +92,13 @@ throw `StatusException::failed(Status::notFound('No such cart'))`.
 ## Interceptors
 
 ```php
+// illustrative — $key and $registry come from your server setup
 use KaririCode\Grpc\Contract\Interceptor;
 use KaririCode\Grpc\Handler\InterceptorPipeline;
+use KaririCode\Grpc\Handler\UnaryHandler;
+use KaririCode\Grpc\Message\GrpcRequest;
+use KaririCode\Grpc\Message\GrpcResponse;
+use KaririCode\Grpc\Message\Status;
 
 final class RequireApiKey implements Interceptor
 {
@@ -113,6 +119,7 @@ $handler = new UnaryHandler($registry, $pipeline);
 ## In a transport
 
 ```php
+// illustrative — $body is the HTTP/2 request body your server read
 use KaririCode\Grpc\Message\Metadata;
 use KaririCode\Grpc\Wire\MessageFramer;
 use KaririCode\Grpc\Wire\StatusMessage;
@@ -139,6 +146,7 @@ the headers or forge `grpc-status`.
 ## Client certificates (mTLS)
 
 ```php
+// illustrative — needs your certificate, key and CA files
 use KaririCode\Grpc\Integration\MutualTlsInterceptor;
 use KaririCode\Http\Security\TlsConfiguration;
 
@@ -158,6 +166,7 @@ anyone else, the proxy metadata is removed.
 ## Routing
 
 ```php
+// illustrative — $request is the call your HTTP/2 server received
 use KaririCode\Grpc\Enum\CallType;
 use KaririCode\Grpc\Integration\GrpcNormalizer;
 use KaririCode\Router\Core\RouteRegistry;
