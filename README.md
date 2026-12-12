@@ -86,9 +86,10 @@ $response = $handler->handle($request);
 
 The message is the bytes the client sent; protobuf services decode them
 with the classes protoc generates. An unknown service or undeclared method
-gets UNIMPLEMENTED, a passed deadline DEADLINE_EXCEEDED, and an unexpected
-exception INTERNAL with the fixed message "Internal error": the exception
-goes to `onError`, never to the client. To end a call from deep inside,
+gets UNIMPLEMENTED, a passed deadline DEADLINE_EXCEEDED, and an exception
+the status of its category (see [Errors](#errors)): a fault of the server is
+INTERNAL with a generic message, and the exception goes to `onError`, never
+to the client. To end a call from deep inside,
 throw `StatusException::failed(Status::notFound('No such cart'))`.
 
 ## Interceptors
@@ -200,6 +201,26 @@ from block 1900–1999 (prefix `GRPC`):
 
 Messages name the rule that failed and never repeat a value the client sent.
 
+An exception a service throws, other than `StatusException`, gets the status
+of its kariricode/exception category, as
+[Specification ADR-001](https://github.com/KaririCode-PHP/specification/blob/main/adr/ADR-001-protocol-agnostic-error-model.md)
+sets ([ADR-007](docs/adr/ADR-007-status-from-the-failure-model.md)):
+
+| Category | Status |
+|---|---|
+| Validation, Protocol | `INVALID_ARGUMENT` |
+| NotFound | `NOT_FOUND` |
+| Unauthenticated | `UNAUTHENTICATED` |
+| PermissionDenied | `PERMISSION_DENIED` |
+| Conflict | `ABORTED` |
+| ResourceExhausted | `RESOURCE_EXHAUSTED`, with a `RetryInfo` detail when the delay is known |
+| DeadlineExceeded | `DEADLINE_EXCEEDED` |
+| Runtime | `UNAVAILABLE` |
+| Configuration, ContainerFailure, any other Throwable | `INTERNAL`, generic message, reported to `onError` |
+
+`Status::of(Failure::invalid($validationResult))` answers a validation
+result with one `FieldViolation` detail per field error.
+
 ## Conformance
 
 This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS 5.0 level 1 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V460-COMPLIANCE](docs/quality/QD-V460-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
@@ -239,6 +260,7 @@ composer security   # composer audit (runtime and toolchain), secret scan
 | [ADR-004](docs/adr/ADR-004-toolchain-through-kcode.md) | quality gates |
 | [ADR-005](docs/adr/ADR-005-client-certificate-trust.md) | client-certificate trust |
 | [ADR-006](docs/adr/ADR-006-wire-format.md) | framing, timeouts, status messages, metadata |
+| [ADR-007](docs/adr/ADR-007-status-from-the-failure-model.md) | the status of an exception from the failure model |
 | [Quality report](docs/quality/QD-V433-COMPLIANCE.md) | Spec V4.3.3 gates and deviations |
 | [Security policy](SECURITY.md) | reporting, threat model |
 

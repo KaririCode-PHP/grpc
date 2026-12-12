@@ -76,7 +76,7 @@ protobuf classes or `JsonCodec` and answers with `GrpcResponse::ok()` or
 | described service, undeclared method | UNIMPLEMENTED "Unknown method" |
 | method declared as streaming | UNIMPLEMENTED |
 | `StatusException` from a service or interceptor | its status |
-| any other exception | INTERNAL "Internal error"; the reporter gets the exception |
+| any other exception | `Status::of(Failure::of($e))`: the code of its kariricode/exception category (ADR-007); a fault of the server is INTERNAL with a generic message and goes to the reporter |
 | deadline passed while the call ran | DEADLINE_EXCEEDED; the answer is dropped |
 | otherwise | the service's response |
 

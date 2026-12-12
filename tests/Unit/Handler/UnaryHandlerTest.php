@@ -149,8 +149,27 @@ final class UnaryHandlerTest extends TestCase
         $response = $handler->handle($request);
 
         self::assertSame(StatusCode::Internal, $response->status->code);
-        self::assertSame('Internal error', $response->status->message, 'no exception text reaches the client');
+        self::assertSame('The server could not complete the request.', $response->status->message, 'no exception text reaches the client');
         self::assertSame([[$failure, $request]], $reports->getArrayCopy());
+    }
+
+    #[Test]
+    public function aFamilyExceptionGetsTheStatusOfItsCategoryAndIsNotReported(): void
+    {
+        /** @var \ArrayObject<int, \Throwable> $reports */
+        $reports = new \ArrayObject();
+        $missing = new class ('[CT_7210] No cart has that id.') extends \OutOfBoundsException implements \KaririCode\Contract\Exception\NotFound {};
+        $service = new CallbackService('shop.Cart', ['Get' => static fn(): GrpcResponse => throw $missing]);
+        $handler = new UnaryHandler(self::registry($service), clock: new FixedClock(self::NOW), onError: static function (\Throwable $error) use ($reports): void {
+            $reports[] = $error;
+        });
+
+        $response = $handler->handle(new GrpcRequest('shop.Cart', 'Get'));
+
+        self::assertSame(StatusCode::NotFound, $response->status->code);
+        self::assertSame('No cart has that id.', $response->status->message);
+        self::assertSame([['type' => 'ErrorInfo', 'reason' => 'CT_7210']], $response->status->details);
+        self::assertSame([], $reports->getArrayCopy(), 'a fault the caller can act on is not reported');
     }
 
     #[Test]

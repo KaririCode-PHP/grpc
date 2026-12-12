@@ -6,6 +6,26 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `Message\Status::of(Failure)`: the status of a kariricode/exception
+  `Failure`, with the code KaririCode Specification ADR-001 sets for its
+  category, its text as the message, and its code, field errors and delay
+  as `ErrorInfo`, `FieldViolation` and `RetryInfo` details (ADR-007).
+
+### Fixed
+
+- `UnaryHandler` answered every exception but a `StatusException` with
+  `INTERNAL`. It now answers the status of the exception's category: a
+  `NotFound` is `NOT_FOUND`, an open circuit `UNAVAILABLE`, a rejected
+  credential `UNAUTHENTICATED`. Only the faults of the server reach the
+  error reporter, and their message stays generic.
+
+### Changed
+
+- Requires kariricode/exception `^2.1` (and through it kariricode/contract
+  `^2.14`).
+
 ## [4.0.0] — 2026-11-27
 
 First published release, under the package name kariricode/grpc (the
