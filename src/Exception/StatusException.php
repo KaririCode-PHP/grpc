@@ -31,6 +31,8 @@ use KaririCode\Grpc\Message\Status;
  * ADR-003.
  *
  * @see https://grpc.io/docs/guides/error/
+ *
+ * @api
  */
 final class StatusException extends RuntimeException
 {

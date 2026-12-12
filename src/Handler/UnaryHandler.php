@@ -43,6 +43,8 @@ use Psr\Clock\ClockInterface;
  * INTERNAL); gRPC deadlines; ADR-001.
  *
  * @see https://grpc.io/docs/guides/deadlines/
+ *
+ * @api
  */
 final readonly class UnaryHandler
 {

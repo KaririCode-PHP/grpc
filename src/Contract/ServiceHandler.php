@@ -42,6 +42,8 @@ use KaririCode\Grpc\Message\GrpcResponse;
  * References: gRPC concepts (service definition); ADR-001.
  *
  * @see https://grpc.io/docs/what-is-grpc/core-concepts/#service-definition
+ *
+ * @api
  */
 interface ServiceHandler
 {

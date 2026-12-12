@@ -30,6 +30,8 @@ namespace KaririCode\Grpc\Enum;
  * (Message-Encoding); ADR-006.
  *
  * @see https://github.com/grpc/grpc/blob/master/doc/compression.md
+ *
+ * @api
  */
 enum CompressionAlgorithm: string
 {

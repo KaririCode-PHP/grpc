@@ -32,6 +32,8 @@ use KaririCode\Grpc\Message\GrpcRequest;
  * (Path); ADR-001.
  *
  * @see https://protobuf.dev/programming-guides/proto3/#services
+ *
+ * @api
  */
 final readonly class MethodDescriptor
 {

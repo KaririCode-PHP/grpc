@@ -34,6 +34,8 @@ use KaririCode\Http\Security\ClientCertificate;
  * RFC 4514 (DN strings); ADR-005.
  *
  * @see https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_conn_man/headers#x-forwarded-client-cert
+ *
+ * @api
  */
 final class ForwardedClientCertificate
 {

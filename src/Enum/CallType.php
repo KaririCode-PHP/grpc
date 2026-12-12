@@ -27,6 +27,8 @@ namespace KaririCode\Grpc\Enum;
  * NormalizedRequest; ADR-001.
  *
  * @see https://grpc.io/docs/what-is-grpc/core-concepts/#rpc-life-cycle
+ *
+ * @api
  */
 enum CallType: string
 {

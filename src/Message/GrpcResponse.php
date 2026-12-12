@@ -29,6 +29,8 @@ use KaririCode\Grpc\Enum\StatusCode;
  * References: gRPC over HTTP/2 (Responses, Trailers-Only); ADR-002.
  *
  * @see https://github.com/grpc/grpc/blob/master/doc/PROTOCOL-HTTP2.md#responses
+ *
+ * @api
  */
 final readonly class GrpcResponse
 {

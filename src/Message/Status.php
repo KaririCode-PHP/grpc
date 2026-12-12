@@ -33,6 +33,8 @@ use KaririCode\Grpc\Enum\StatusCode;
  * google/rpc/status.proto; ADR-001.
  *
  * @see https://grpc.io/docs/guides/error/
+ *
+ * @api
  */
 final readonly class Status
 {

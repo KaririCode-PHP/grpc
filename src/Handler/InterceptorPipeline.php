@@ -32,6 +32,8 @@ use KaririCode\Grpc\Message\GrpcResponse;
  * References: gRPC interceptors; ADR-001.
  *
  * @see https://grpc.io/docs/guides/interceptors/
+ *
+ * @api
  */
 final readonly class InterceptorPipeline implements \Countable
 {
