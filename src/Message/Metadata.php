@@ -35,6 +35,8 @@ use KaririCode\Grpc\Exception\InvalidMessageException;
  * §8.2.1 (field validity); ADR-006.
  *
  * @see https://github.com/grpc/grpc/blob/master/doc/PROTOCOL-HTTP2.md#requests
+ *
+ * @api
  */
 final readonly class Metadata
 {

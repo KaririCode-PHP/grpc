@@ -24,6 +24,8 @@ namespace KaririCode\Grpc\Wire;
  * References: gRPC over HTTP/2 (Length-Prefixed-Message); ADR-006.
  *
  * @see https://github.com/grpc/grpc/blob/master/doc/PROTOCOL-HTTP2.md#requests
+ *
+ * @api
  */
 final readonly class MessageFrame
 {

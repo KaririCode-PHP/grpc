@@ -34,6 +34,8 @@ use KaririCode\Grpc\Enum\StatusCode;
  * V4.3.3 §8.4; ADR-003, ADR-006.
  *
  * @see https://github.com/grpc/grpc/blob/master/doc/PROTOCOL-HTTP2.md#requests
+ *
+ * @api
  */
 final class FrameException extends ProtocolException
 {

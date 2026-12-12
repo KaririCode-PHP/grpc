@@ -36,6 +36,8 @@ use KaririCode\Grpc\Exception\InvalidMessageException;
  * References: gRPC over HTTP/2 (Path, Timeout, Custom-Metadata); ADR-002.
  *
  * @see https://github.com/grpc/grpc/blob/master/doc/PROTOCOL-HTTP2.md#requests
+ *
+ * @api
  */
 final readonly class GrpcRequest
 {

@@ -30,6 +30,8 @@ use KaririCode\Exception\ConfigurationException;
  * References: KaririCode Spec V4.3.3 §8.4; ADR-001, ADR-003.
  *
  * @see https://github.com/KaririCode-PHP/exception/blob/main/CODE-BLOCKS.md
+ *
+ * @api
  */
 final class InvalidConfigurationException extends ConfigurationException
 {

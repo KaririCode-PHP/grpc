@@ -52,6 +52,8 @@ use Psr\Clock\ClockInterface;
  * Envoy x-forwarded-client-cert; gRPC authentication guide; ADR-005.
  *
  * @see https://grpc.io/docs/guides/auth/
+ *
+ * @api
  */
 final readonly class MutualTlsInterceptor implements Interceptor
 {

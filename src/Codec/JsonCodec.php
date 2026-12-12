@@ -34,6 +34,8 @@ use KaririCode\Grpc\Exception\InvalidMessageException;
  * References: RFC 8259; gRPC over HTTP/2 (Content-Type); ADR-002.
  *
  * @see https://www.rfc-editor.org/rfc/rfc8259
+ *
+ * @api
  */
 final readonly class JsonCodec implements Codec
 {

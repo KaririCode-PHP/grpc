@@ -35,6 +35,8 @@ use KaririCode\Exception\ValidationException;
  * KaririCode Spec V4.3.3 §8.4; ADR-002, ADR-003, ADR-006.
  *
  * @see https://github.com/grpc/grpc/blob/master/doc/PROTOCOL-HTTP2.md
+ *
+ * @api
  */
 final class InvalidMessageException extends ValidationException
 {

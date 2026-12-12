@@ -40,6 +40,8 @@ use KaririCode\Grpc\Message\GrpcResponse;
  * References: gRPC interceptors (grpc-go, grpc-java); ADR-001.
  *
  * @see https://grpc.io/docs/guides/interceptors/
+ *
+ * @api
  */
 interface Interceptor
 {

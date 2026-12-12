@@ -29,6 +29,8 @@ namespace KaririCode\Grpc\Wire;
  * References: gRPC over HTTP/2 (Status-Message, Percent-Encoded); ADR-006.
  *
  * @see https://github.com/grpc/grpc/blob/master/doc/PROTOCOL-HTTP2.md#responses
+ *
+ * @api
  */
 final class StatusMessage
 {

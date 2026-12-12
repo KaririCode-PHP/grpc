@@ -31,6 +31,8 @@ use KaririCode\Grpc\Exception\InvalidMessageException;
  * ADR-006.
  *
  * @see https://github.com/grpc/grpc/blob/master/doc/PROTOCOL-HTTP2.md#requests
+ *
+ * @api
  */
 final class Timeout
 {

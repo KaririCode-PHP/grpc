@@ -30,6 +30,8 @@ namespace KaririCode\Grpc\Enum;
  * ADR-001.
  *
  * @see https://grpc.io/docs/guides/status-codes/
+ *
+ * @api
  */
 enum StatusCode: int
 {

@@ -35,6 +35,8 @@ use KaririCode\Router\Core\NormalizedRequest;
  * (its ADR-002); gRPC over HTTP/2 (Path); ADR-001.
  *
  * @see https://github.com/KaririCode-PHP/router
+ *
+ * @api
  */
 final class GrpcNormalizer implements RequestNormalizer
 {
