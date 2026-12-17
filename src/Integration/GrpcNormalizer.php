@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\Grpc\Integration;
 
+use KaririCode\Grpc\Core\Message\GrpcRequest;
 use KaririCode\Grpc\Exception\UnsupportedRequestException;
-use KaririCode\Grpc\Message\GrpcRequest;
 use KaririCode\Router\Contract\RequestNormalizer;
 use KaririCode\Router\Core\NormalizedRequest;
 
@@ -53,6 +53,6 @@ final class GrpcNormalizer implements RequestNormalizer
             throw UnsupportedRequestException::notAGrpcRequest();
         }
 
-        return new NormalizedRequest($request->callType->routerMethod(), $request->path(), $request);
+        return new NormalizedRequest(method: $request->callType->routerMethod(), uri: $request->path(), original: $request);
     }
 }

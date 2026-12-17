@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace KaririCode\Grpc\Tests\Support;
 
 use KaririCode\Grpc\Contract\ServiceHandler;
-use KaririCode\Grpc\Message\GrpcRequest;
-use KaririCode\Grpc\Message\GrpcResponse;
+use KaririCode\Grpc\Core\Message\GrpcRequest;
+use KaririCode\Grpc\Core\Message\GrpcResponse;
 
 /**
  * A service whose methods are closures, recording every call it serves.

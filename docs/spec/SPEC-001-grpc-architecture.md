@@ -16,31 +16,31 @@ the calls and uses these types.
 
 Dependencies: `kariricode/contract` ^2.14.1 (the field errors of a
 failure), `kariricode/exception` ^2.1 (family bases, code table, `Failure`),
-`kariricode/http` ^4.0 (TLS configuration and client certificates) and
-`kariricode/router` ^4.1, both imported only by `src/Integration`, and
+`kariricode/http` ^5.0 (TLS configuration and client certificates) and
+`kariricode/router` ^5.0, both imported only by `src/Integration`, and
 `psr/clock` ^1.0. ext-openssl is suggested for forwarded PEMs.
 
 ## 2. Types
 
 | Type | Kind | Role |
 |---|---|---|
-| `Message\GrpcRequest` | final readonly | service, method, message bytes, metadata, call type, deadline, peer, attributes (§3) |
-| `Message\GrpcResponse` | final readonly | message bytes, status, headers, trailers |
-| `Message\Metadata` | final readonly | custom metadata, validated (§6) |
-| `Message\Status` | final readonly | code, message, details |
+| `Core\Message\GrpcRequest` | final readonly | service, method, message bytes, metadata, call type, deadline, peer, attributes (§3) |
+| `Core\Message\GrpcResponse` | final readonly | message bytes, status, headers, trailers |
+| `Core\Message\Metadata` | final readonly | custom metadata, validated (§6) |
+| `Core\Message\Status` | final readonly | code, message, details |
 | `Contract\ServiceHandler` | interface | one service: name and `handle()` |
 | `Contract\Interceptor` | interface | a step around every call |
 | `Contract\Codec` | interface | array codec named by content subtype |
-| `Codec\JsonCodec` | final readonly | application/grpc+json (§7) |
-| `Handler\InterceptorPipeline` | final readonly, `Countable` | interceptors, the first outermost |
-| `Handler\UnaryHandler` | final readonly | dispatch of unary calls (§4) |
-| `Server\ServiceRegistry` | final | services and method descriptors by name |
-| `Server\MethodDescriptor` | final readonly | service, method, call type |
-| `Server\SystemClock` | final readonly, PSR-20 | wall clock in UTC |
-| `Wire\MessageFramer` | final readonly | Length-Prefixed-Message (§5) |
-| `Wire\MessageFrame` | final readonly | one message and its compressed flag |
-| `Wire\Timeout` | final, static | grpc-timeout |
-| `Wire\StatusMessage` | final, static | grpc-message percent-encoding |
+| `Core\Codec\JsonCodec` | final readonly | application/grpc+json (§7) |
+| `Core\Handler\InterceptorPipeline` | final readonly, `Countable` | interceptors, the first outermost |
+| `Core\Handler\UnaryHandler` | final readonly | dispatch of unary calls (§4) |
+| `Core\Server\ServiceRegistry` | final | services and method descriptors by name |
+| `Core\Server\MethodDescriptor` | final readonly | service, method, call type |
+| `Core\Server\SystemClock` | final readonly, PSR-20 | wall clock in UTC |
+| `Core\Wire\MessageFramer` | final readonly | Length-Prefixed-Message (§5) |
+| `Core\Wire\MessageFrame` | final readonly | one message and its compressed flag |
+| `Core\Wire\Timeout` | final, static | grpc-timeout |
+| `Core\Wire\StatusMessage` | final, static | grpc-message percent-encoding |
 | `Integration\MutualTlsInterceptor` | final readonly | client-certificate policy (§8) |
 | `Integration\ForwardedClientCertificate` | final, static | Envoy x-forwarded-client-cert |
 | `Integration\GrpcNormalizer` | final | router `RequestNormalizer` for calls (§9) |

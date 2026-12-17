@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\Grpc\Contract;
 
-use KaririCode\Grpc\Message\GrpcRequest;
-use KaririCode\Grpc\Message\GrpcResponse;
+use KaririCode\Grpc\Core\Message\GrpcRequest;
+use KaririCode\Grpc\Core\Message\GrpcResponse;
 
 /**
  * One gRPC service: its package-qualified name and the code behind its

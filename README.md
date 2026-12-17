@@ -50,14 +50,14 @@ composer require kariricode/grpc
 
 ```php
 // illustrative — $request is the call your HTTP/2 server received
-use KaririCode\Grpc\Codec\JsonCodec;
 use KaririCode\Grpc\Contract\ServiceHandler;
-use KaririCode\Grpc\Handler\UnaryHandler;
-use KaririCode\Grpc\Message\GrpcRequest;
-use KaririCode\Grpc\Message\GrpcResponse;
-use KaririCode\Grpc\Message\Status;
-use KaririCode\Grpc\Server\MethodDescriptor;
-use KaririCode\Grpc\Server\ServiceRegistry;
+use KaririCode\Grpc\Core\Codec\JsonCodec;
+use KaririCode\Grpc\Core\Handler\UnaryHandler;
+use KaririCode\Grpc\Core\Message\GrpcRequest;
+use KaririCode\Grpc\Core\Message\GrpcResponse;
+use KaririCode\Grpc\Core\Message\Status;
+use KaririCode\Grpc\Core\Server\MethodDescriptor;
+use KaririCode\Grpc\Core\Server\ServiceRegistry;
 
 final class CartService implements ServiceHandler
 {
@@ -97,11 +97,11 @@ throw `StatusException::failed(Status::notFound('No such cart'))`.
 ```php
 // illustrative — $key and $registry come from your server setup
 use KaririCode\Grpc\Contract\Interceptor;
-use KaririCode\Grpc\Handler\InterceptorPipeline;
-use KaririCode\Grpc\Handler\UnaryHandler;
-use KaririCode\Grpc\Message\GrpcRequest;
-use KaririCode\Grpc\Message\GrpcResponse;
-use KaririCode\Grpc\Message\Status;
+use KaririCode\Grpc\Core\Handler\InterceptorPipeline;
+use KaririCode\Grpc\Core\Handler\UnaryHandler;
+use KaririCode\Grpc\Core\Message\GrpcRequest;
+use KaririCode\Grpc\Core\Message\GrpcResponse;
+use KaririCode\Grpc\Core\Message\Status;
 
 final class RequireApiKey implements Interceptor
 {
@@ -123,10 +123,10 @@ $handler = new UnaryHandler($registry, $pipeline);
 
 ```php
 // illustrative — $body is the HTTP/2 request body your server read
-use KaririCode\Grpc\Message\Metadata;
-use KaririCode\Grpc\Wire\MessageFramer;
-use KaririCode\Grpc\Wire\StatusMessage;
-use KaririCode\Grpc\Wire\Timeout;
+use KaririCode\Grpc\Core\Message\Metadata;
+use KaririCode\Grpc\Core\Wire\MessageFramer;
+use KaririCode\Grpc\Core\Wire\StatusMessage;
+use KaririCode\Grpc\Core\Wire\Timeout;
 
 $framer = new MessageFramer();                         // 4 MiB receive limit, checked from the prefix
 [$frame] = $framer->parse($body) ?? throw new \UnderflowException('incomplete message');
@@ -151,7 +151,7 @@ the headers or forge `grpc-status`.
 ```php
 // illustrative — needs your certificate, key and CA files
 use KaririCode\Grpc\Integration\MutualTlsInterceptor;
-use KaririCode\Http\Security\TlsConfiguration;
+use KaririCode\Http\Core\Security\TlsConfiguration;
 
 $tls = TlsConfiguration::mutual($cert, $key, $ca)
     ->withTrustedProxies(['10.0.0.0/8'])                // Envoy or nginx in front
@@ -237,7 +237,7 @@ The ASVS 5.0 requirements, one by one, with the tests behind them:
 
 ## Compatibility
 
-The 30 public types tagged `@api` are covered: within 4.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
+The 30 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 

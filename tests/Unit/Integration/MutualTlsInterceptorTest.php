@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace KaririCode\Grpc\Tests\Unit\Integration;
 
+use KaririCode\Grpc\Core\Message\GrpcRequest;
+use KaririCode\Grpc\Core\Message\GrpcResponse;
+use KaririCode\Grpc\Core\Message\Metadata;
 use KaririCode\Grpc\Enum\StatusCode;
 use KaririCode\Grpc\Integration\ForwardedClientCertificate;
 use KaririCode\Grpc\Integration\MutualTlsInterceptor;
-use KaririCode\Grpc\Message\GrpcRequest;
-use KaririCode\Grpc\Message\GrpcResponse;
-use KaririCode\Grpc\Message\Metadata;
 use KaririCode\Grpc\Tests\Support\FixedClock;
 use KaririCode\Grpc\Tests\Support\TestCertificate;
-use KaririCode\Http\Security\ClientCertificate;
-use KaririCode\Http\Security\TlsConfiguration;
+use KaririCode\Http\Core\Security\ClientCertificate;
+use KaririCode\Http\Core\Security\TlsConfiguration;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\Test;
