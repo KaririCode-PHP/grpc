@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Grpc\Integration;
 
-use KaririCode\Http\Security\ClientCertificate;
+use KaririCode\Http\Core\Security\ClientCertificate;
 
 /**
  * Reads Envoy's x-forwarded-client-cert (XFCC) header: elements separated

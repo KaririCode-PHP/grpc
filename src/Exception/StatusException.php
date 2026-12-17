@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Grpc\Exception;
 
 use KaririCode\Exception\RuntimeException;
-use KaririCode\Grpc\Message\Status;
+use KaririCode\Grpc\Core\Message\Status;
 
 /**
  * Ends a call with a gRPC status from anywhere in a service or an

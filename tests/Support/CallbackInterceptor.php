@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace KaririCode\Grpc\Tests\Support;
 
 use KaririCode\Grpc\Contract\Interceptor;
-use KaririCode\Grpc\Message\GrpcRequest;
-use KaririCode\Grpc\Message\GrpcResponse;
+use KaririCode\Grpc\Core\Message\GrpcRequest;
+use KaririCode\Grpc\Core\Message\GrpcResponse;
 
 /**
  * An interceptor whose body is a closure, for tests that need a few

@@ -29,8 +29,8 @@
         "php": "^8.4",
         "kariricode/contract": "^2.14.1",
         "kariricode/exception": "^2.1",
-        "kariricode/http": "^4.0",
-        "kariricode/router": "^4.1",
+        "kariricode/http": "^5.0",
+        "kariricode/router": "^5.0",
         "psr/clock": "^1.0"
     },
     "suggest": {
@@ -66,7 +66,7 @@
             "error-code-range": "GRPC 1900–1999"
         },
         "branch-alias": {
-            "dev-main": "4.x-dev"
+            "dev-main": "5.x-dev"
         }
     },
     "scripts": {

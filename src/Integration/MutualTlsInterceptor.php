@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace KaririCode\Grpc\Integration;
 
 use KaririCode\Grpc\Contract\Interceptor;
-use KaririCode\Grpc\Message\GrpcRequest;
-use KaririCode\Grpc\Message\GrpcResponse;
-use KaririCode\Grpc\Message\Metadata;
-use KaririCode\Grpc\Message\Status;
-use KaririCode\Grpc\Server\SystemClock;
-use KaririCode\Http\Security\ClientCertificate;
-use KaririCode\Http\Security\TlsConfiguration;
+use KaririCode\Grpc\Core\Message\GrpcRequest;
+use KaririCode\Grpc\Core\Message\GrpcResponse;
+use KaririCode\Grpc\Core\Message\Metadata;
+use KaririCode\Grpc\Core\Message\Status;
+use KaririCode\Grpc\Core\Server\SystemClock;
+use KaririCode\Http\Core\Security\ClientCertificate;
+use KaririCode\Http\Core\Security\TlsConfiguration;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -80,10 +80,10 @@ final readonly class MutualTlsInterceptor implements Interceptor
         $verified = self::certificateIn($request->attribute(self::PEER_CERTIFICATE));
 
         if ($verified === null && $request->peer !== '' && $this->config->isTrustedProxy($request->peer)) {
-            return $this->decide(self::fromProxy($request->metadata), $request, $next);
+            return $this->decide(certificate: self::fromProxy($request->metadata), request: $request, next: $next);
         }
 
-        return $this->decide($verified, $request->withMetadata(self::withoutProxyKeys($request->metadata)), $next);
+        return $this->decide(certificate: $verified, request: $request->withMetadata(self::withoutProxyKeys($request->metadata)), next: $next);
     }
 
     private static function certificateIn(mixed $attribute): ?ClientCertificate

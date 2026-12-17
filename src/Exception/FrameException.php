@@ -46,11 +46,11 @@ final class FrameException extends ProtocolException
 
     public static function messageTooLarge(): self
     {
-        return new self(GrpcCode::MessageTooLarge, StatusCode::ResourceExhausted, 'The message is longer than the receive limit.');
+        return new self(code: GrpcCode::MessageTooLarge, status: StatusCode::ResourceExhausted, message: 'The message is longer than the receive limit.');
     }
 
     public static function invalidCompressedFlag(): self
     {
-        return new self(GrpcCode::InvalidCompressedFlag, StatusCode::Internal, 'The compressed flag of a message is 0 or 1.');
+        return new self(code: GrpcCode::InvalidCompressedFlag, status: StatusCode::Internal, message: 'The compressed flag of a message is 0 or 1.');
     }
 }

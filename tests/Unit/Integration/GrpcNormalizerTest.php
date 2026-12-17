@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace KaririCode\Grpc\Tests\Unit\Integration;
 
+use KaririCode\Grpc\Core\Message\GrpcRequest;
 use KaririCode\Grpc\Enum\CallType;
 use KaririCode\Grpc\Exception\GrpcCode;
 use KaririCode\Grpc\Exception\UnsupportedRequestException;
 use KaririCode\Grpc\Integration\GrpcNormalizer;
-use KaririCode\Grpc\Message\GrpcRequest;
 use KaririCode\Router\Core\RouteRegistry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
