@@ -64,3 +64,12 @@ apart.
 - KaririCode Spec V4.3.3 §8.4, E-047; kariricode/exception CODE-BLOCKS.md.
 - gRPC status codes.
 - https://grpc.io/docs/guides/status-codes/
+
+## Amendment (6.0.0, 2026-12-18)
+
+ADR-008 gives each code its own final class. The five classes of this
+record become three interfaces of the same names (`InvalidMessageException`,
+`FrameException`, `InvalidConfigurationException`) and two final classes
+(`StatusException`, `UnsupportedRequestException`); 1916, 1920 and 1950
+become Configuration failures. The block, its layout and the rule that
+messages never repeat what a client sent stay as this record decided.

@@ -6,6 +6,53 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [6.0.0] — 2026-12-18
+
+Conformance with KaririCode Specification 4.8.1: each failure has its own
+final class (ADR-008), and an instruction lane keeps the work of each unary
+call (ADR-009). Calls, framing, metadata, the JSON codec and client
+certificates behave as before. The README's "Upgrading from 5.x" maps every
+5.x named constructor.
+
+### Changed
+
+- **Breaking:** one final class per code (§8.4, E-073, E-074; ADR-008):
+  twenty-one classes, such as `InvalidMetadataKeyException` (1910),
+  `MessageTooLargeException` (1930) and `ForeignMethodException` (1945),
+  built by named constructors that take no text from their callers.
+  `InvalidMessageException`, `FrameException` (with `$status`) and
+  `InvalidConfigurationException` become interfaces of their codes, so a
+  `catch` of them keeps working; `GrpcException` marks every failure and
+  declares `$errorCode`.
+- **Breaking:** a peer of the wrong form (1916), a message JSON cannot
+  encode (1920) and `GrpcNormalizer` given another request (1950) are
+  Configuration failures (E-076): the code of the application or of its
+  transport fixes them, so `UnaryHandler` answers `INTERNAL` and reports
+  them to `onError` instead of answering `INVALID_ARGUMENT`.
+- **Breaking:** requires kariricode/http ^6.0.1 and kariricode/router
+  ^6.0.1.
+- The names a failure carries are typed data: `$limit`, `$service`,
+  `$method`, `$path`.
+- Tests carry `#[Test]` and no `test` prefix (§19.8).
+- Declares KaririCode Specification 4.8.1; the toolchain is kcode 1.9.0.
+- The lock moves to kariricode/contract 2.17.1, kariricode/exception 2.2.1,
+  kariricode/http 6.0.1 and kariricode/router 6.0.1.
+- `Wire\Timeout` reads the amount with one cast of the checked value
+  instead of two substrings, and a test checks the `ErrorInfo` detail of
+  `Status::of()`: the five mutants that 5.0.0 left escaped are gone.
+
+### Added
+
+- An instruction lane (§13.4, E-078; ADR-009): `grpc-unary` serves 100
+  calls, their bodies framed before the passes, through framing, the
+  request with four metadata entries, a peer and a grpc-timeout, an API-key
+  interceptor, a JSON service and the framed answer, in the `opcache` and
+  `jit` modes, through `composer perf-cachegrind`.
+- `tests/Conformance/ExceptionShapeTest.php` and `TestNamesTest.php` keep the
+  exceptions to §8.4 and the test names to §19.8 on every run;
+  `tests/Unit/Exception/NamedConstructorsTest.php` checks the code, the
+  family, the message and the data of every named constructor.
+
 ## [5.0.0] — 2026-12-17
 
 The folders of `src/` follow the project structure of the KaririCode

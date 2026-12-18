@@ -1,0 +1,14 @@
+{
+    "schema_version": "1.0",
+    "php_version": "8.4.28",
+    "lanes": {
+        "grpc-unary/jit": {
+            "instructions": 7461752,
+            "ratio": null
+        },
+        "grpc-unary/opcache": {
+            "instructions": 8935427,
+            "ratio": null
+        }
+    }
+}

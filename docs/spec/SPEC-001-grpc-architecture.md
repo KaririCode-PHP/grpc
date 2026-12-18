@@ -1,7 +1,7 @@
 # SPEC-001 — kariricode/grpc Architecture
 
-**Version:** 4.0.0 · **Spec:** KaririCode V4.3.3 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 1
-**Date:** 2026-11-27 (first written 2026-03-03)
+**Version:** 6.0.0 · **Spec:** KaririCode 4.8.1 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 1
+**Date:** 2026-12-18 (first written 2026-03-03)
 
 ## 1. Scope
 
@@ -49,11 +49,31 @@ failure), `kariricode/exception` ^2.1 (family bases, code table, `Failure`),
 | `Enum\CallType` | backed enum | unary and streaming kinds, router methods |
 | `Enum\CompressionAlgorithm` | backed enum | grpc-encoding names |
 | `Exception\GrpcCode` | enum, `ErrorCode` | codes 1900–1999, prefix GRPC (ADR-003) |
+| `Exception\GrpcException` | interface | every failure of the package, with `$errorCode` (ADR-008) |
+| `Exception\InvalidMessageException` | interface | 1910–1920, the 5.x name (ADR-008) |
+| `Exception\FrameException` | interface | 1930–1931, with `$status`, the 5.x name (ADR-008) |
+| `Exception\InvalidConfigurationException` | interface | 1940–1945, the 5.x name (ADR-008) |
 | `Exception\StatusException` | final, Runtime | 1900, with the `Status` |
-| `Exception\InvalidMessageException` | final, Validation | 1910–1920 |
-| `Exception\FrameException` | final, Protocol | 1930–1931, with the `StatusCode` |
-| `Exception\InvalidConfigurationException` | final, Configuration | 1940–1945 |
-| `Exception\UnsupportedRequestException` | final, Validation | 1950 |
+| `Exception\InvalidMetadataKeyException` | final, Validation | 1910 |
+| `Exception\ReservedMetadataKeyException` | final, Validation | 1911 |
+| `Exception\InvalidMetadataValueException` | final, Validation | 1912 |
+| `Exception\InvalidServiceNameException` | final, Validation | 1913 |
+| `Exception\InvalidMethodNameException` | final, Validation | 1914 |
+| `Exception\InvalidPathException` | final, Validation | 1915 |
+| `Exception\InvalidPeerException` | final, Configuration | 1916 |
+| `Exception\InvalidTimeoutException` | final, Validation | 1917 |
+| `Exception\MalformedJsonException` | final, Validation | 1918 |
+| `Exception\JsonNotAnObjectException` | final, Validation | 1919 |
+| `Exception\UnencodableJsonException` | final, Configuration | 1920 |
+| `Exception\MessageTooLargeException` | final, Protocol | 1930, with the `StatusCode` |
+| `Exception\InvalidCompressedFlagException` | final, Protocol | 1931, with the `StatusCode` |
+| `Exception\InvalidLimitException` | final, Configuration | 1940 |
+| `Exception\InvalidDescriptorServiceException` | final, Configuration | 1941 |
+| `Exception\InvalidDescriptorMethodException` | final, Configuration | 1942 |
+| `Exception\DuplicateServiceException` | final, Configuration | 1943 |
+| `Exception\DuplicateMethodException` | final, Configuration | 1944 |
+| `Exception\ForeignMethodException` | final, Configuration | 1945 |
+| `Exception\UnsupportedRequestException` | final, Configuration | 1950 |
 
 ## 3. Calls
 
@@ -61,7 +81,8 @@ A transport builds a `GrpcRequest` from the :path (`fromPath()`), the
 message bytes it de-framed, the custom metadata, the deadline
 (`Timeout::deadline()` of grpc-timeout) and the peer's IP address. Service
 names are dot-separated identifiers, method names one identifier; the peer
-is an IP address without port or empty. Attributes hold server-side values
+is an IP address without port or empty (1916, a Configuration failure of
+the transport that sets it; ADR-008). Attributes hold server-side values
 and never come from the client. A handler decodes the message with its
 protobuf classes or `JsonCodec` and answers with `GrpcResponse::ok()` or
 `GrpcResponse::error(Status)` (ADR-002).
@@ -107,7 +128,8 @@ space–tilde and "%"; `decode()` leaves malformed escapes as they are.
 `JsonCodec` decodes one JSON object (1919 otherwise; 1918 for malformed
 JSON, nesting deeper than 511 objects included) and encodes with Unicode and
 slashes unescaped and zero fractions kept (1920 for invalid UTF-8, INF or
-NAN). An empty message decodes to an empty array.
+NAN, a Configuration failure of the code that built the message, which
+`UnaryHandler` answers `INTERNAL` and reports; ADR-008). An empty message decodes to an empty array.
 
 ## 8. Client certificates
 
@@ -127,7 +149,8 @@ one when pins are set (UNAUTHENTICATED), a DN outside the allowed list
 `NormalizedRequest($request->callType->routerMethod(), $request->path(),
 $request)`, so routes registered for UNARY, SERVER_STREAM, CLIENT_STREAM or
 BIDI_STREAM match calls by :path. Anything other than a `GrpcRequest` is
-refused (1950).
+refused (1950, a Configuration failure: the router asks `canNormalize()`
+first; ADR-008).
 
 ## 10. ARFA 1.3
 

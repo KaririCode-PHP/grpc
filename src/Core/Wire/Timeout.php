@@ -58,7 +58,8 @@ final class Timeout
             throw InvalidTimeoutException::malformed();
         }
 
-        return self::scaled((int) substr($value, 0, -1), substr($value, -1));
+        // The grammar holds: (int) reads the leading digits and stops at the unit, the last byte.
+        return self::scaled((int) $value, $value[-1]);
     }
 
     /** Nanoseconds round up, so a timeout never shortens to zero. */

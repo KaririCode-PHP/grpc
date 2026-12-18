@@ -29,6 +29,7 @@ belongs to the transport that carries the calls.
 - [Errors](#errors)
 - [Conformance](#conformance)
 - [Compatibility](#compatibility)
+- [Upgrading](#upgrading)
 - [Development](#development)
 - [Documentation](#documentation)
 - [Security](#security)
@@ -189,18 +190,40 @@ $match = $routes->match($normalized->method, $normalized->uri);
 
 ## Errors
 
-Each failure is a final exception in a kariricode/contract family, with a code
-from block 1900–1999 (prefix `GRPC`):
+Each code of block 1900–1999 (prefix `GRPC`) has its own final class,
+built only by its named constructors ([ADR-008](docs/adr/ADR-008-one-class-per-failure.md)).
+Every one implements `GrpcException`, which declares `$errorCode`; the
+interfaces `InvalidMessageException` (1910–1920), `FrameException` (1930,
+1931, with `$status`) and `InvalidConfigurationException` (1940–1945) keep
+the names of the 5.x classes, so a `catch` of them keeps working.
 
-| Exception | Family | Codes |
-|---|---|---|
-| `StatusException` | Runtime, with the `Status` the client receives | 1900 |
-| `InvalidMessageException` | Validation | 1910–1920 |
-| `FrameException` | Protocol, with the `StatusCode` to answer | 1930–1931 |
-| `InvalidConfigurationException` | Configuration | 1940–1945 |
-| `UnsupportedRequestException` | Validation | 1950 |
+| Code | Exception | Interface | Family | Named constructors |
+|---|---|---|---|---|
+| 1900 | `StatusException` | — | Runtime, with the `Status` the client receives | `failed()` |
+| 1910 | `InvalidMetadataKeyException` | `InvalidMessageException` | Validation | `malformed()` |
+| 1911 | `ReservedMetadataKeyException` | `InvalidMessageException` | Validation | `grpcPrefix()` |
+| 1912 | `InvalidMetadataValueException` | `InvalidMessageException` | Validation | `notPrintableAscii()` |
+| 1913 | `InvalidServiceNameException` | `InvalidMessageException` | Validation | `malformed()` |
+| 1914 | `InvalidMethodNameException` | `InvalidMessageException` | Validation | `malformed()` |
+| 1915 | `InvalidPathException` | `InvalidMessageException` | Validation | `malformed()` |
+| 1916 | `InvalidPeerException` | `InvalidMessageException` | Configuration | `notAnAddress()` |
+| 1917 | `InvalidTimeoutException` | `InvalidMessageException` | Validation | `malformed()` |
+| 1918 | `MalformedJsonException` | `InvalidMessageException` | Validation | `inMessage()` |
+| 1919 | `JsonNotAnObjectException` | `InvalidMessageException` | Validation | `inMessage()` |
+| 1920 | `UnencodableJsonException` | `InvalidMessageException` | Configuration | `forMessage()` |
+| 1930 | `MessageTooLargeException` | `FrameException` | Protocol, with the `StatusCode` to answer | `aboveLimit()` |
+| 1931 | `InvalidCompressedFlagException` | `FrameException` | Protocol, with the `StatusCode` to answer | `notZeroOrOne()` |
+| 1940 | `InvalidLimitException` | `InvalidConfigurationException` | Configuration | `belowOne()` |
+| 1941 | `InvalidDescriptorServiceException` | `InvalidConfigurationException` | Configuration | `malformed()` |
+| 1942 | `InvalidDescriptorMethodException` | `InvalidConfigurationException` | Configuration | `malformed()` |
+| 1943 | `DuplicateServiceException` | `InvalidConfigurationException` | Configuration | `registered()` |
+| 1944 | `DuplicateMethodException` | `InvalidConfigurationException` | Configuration | `describedTwice()` |
+| 1945 | `ForeignMethodException` | `InvalidConfigurationException` | Configuration | `ofAnotherService()` |
+| 1950 | `UnsupportedRequestException` | — | Configuration | `notAGrpcRequest()` |
 
-Messages name the rule that failed and never repeat a value the client sent.
+Messages name the rule that failed and never repeat a value the client sent;
+the names of the application's own services, methods and limits are quoted,
+and are typed data too (`$service`, `$method`, `$path`, `$limit`).
 
 An exception a service throws, other than `StatusException`, gets the status
 of its kariricode/exception category, as
@@ -238,15 +261,44 @@ The ASVS 5.0 requirements, one by one, with the tests behind them:
 
 ## Compatibility
 
-The 30 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
+The 50 public types tagged `@api` are covered: within 6.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
+
+## Upgrading
+
+### From 5.x
+
+6.0.0 gives each failure its own final class (ADR-008). The codes keep
+their values; the requirement moves to kariricode/http and
+kariricode/router 6.0.1.
+
+| 5.x | 6.0 |
+|---|---|
+| `InvalidMessageException::invalidMetadataKey()`, `reservedMetadataKey()`, `invalidMetadataValue()` | `InvalidMetadataKeyException::malformed()`, `ReservedMetadataKeyException::grpcPrefix()`, `InvalidMetadataValueException::notPrintableAscii()` |
+| `InvalidMessageException::invalidServiceName()`, `invalidMethodName()`, `invalidPath()`, `invalidPeer()`, `invalidTimeout()` | `InvalidServiceNameException::malformed()`, `InvalidMethodNameException::malformed()`, `InvalidPathException::malformed()`, `InvalidPeerException::notAnAddress()`, `InvalidTimeoutException::malformed()` |
+| `InvalidMessageException::malformedJson()`, `jsonNotAnObject()`, `unencodableJson()` | `MalformedJsonException::inMessage()`, `JsonNotAnObjectException::inMessage()`, `UnencodableJsonException::forMessage()` |
+| `FrameException::messageTooLarge()`, `invalidCompressedFlag()` | `MessageTooLargeException::aboveLimit()`, `InvalidCompressedFlagException::notZeroOrOne()` |
+| `InvalidConfigurationException::nonPositiveLimit($name)` | `InvalidLimitException::belowOne($limit)` |
+| `InvalidConfigurationException::invalidDescriptorService()`, `invalidDescriptorMethod()` | `InvalidDescriptorServiceException::malformed()`, `InvalidDescriptorMethodException::malformed()` |
+| `InvalidConfigurationException::duplicateService()`, `duplicateMethod()`, `foreignMethod()` | `DuplicateServiceException::registered()`, `DuplicateMethodException::describedTwice()`, `ForeignMethodException::ofAnotherService()` |
+| `StatusException::failed()`, `UnsupportedRequestException::notAGrpcRequest()` | unchanged |
+
+- `InvalidMessageException`, `FrameException` and
+  `InvalidConfigurationException` are interfaces now: a `catch` of them
+  keeps working, and `$e->status` of a `FrameException` too.
+- A peer of the wrong form (1916), a message JSON cannot encode (1920) and
+  `GrpcNormalizer` given another request (1950) are Configuration failures,
+  no longer Validation ones: `UnaryHandler` answers them `INTERNAL` and
+  reports them to `onError`, and a `catch` of `Validation` no longer takes
+  them.
 
 ## Development
 
 ```bash
 composer install
-kcode init          # KaririCode Devkit 1.8.0: installs the pinned toolchain into .kcode/
+kcode init          # KaririCode Devkit 1.9.0: installs the pinned toolchain into .kcode/
 composer check      # style, PHPStan (max), Psalm (1), complexity, tests, mutation
 composer security   # composer audit (runtime and toolchain), secret scan
+composer perf-cachegrind   # the grpc-unary lane against its baseline (Valgrind; ADR-009)
 ```
 
 ## Documentation
@@ -261,6 +313,8 @@ composer security   # composer audit (runtime and toolchain), secret scan
 | [ADR-005](docs/adr/ADR-005-client-certificate-trust.md) | client-certificate trust |
 | [ADR-006](docs/adr/ADR-006-wire-format.md) | framing, timeouts, status messages, metadata |
 | [ADR-007](docs/adr/ADR-007-status-from-the-failure-model.md) | the status of an exception from the failure model |
+| [ADR-008](docs/adr/ADR-008-one-class-per-failure.md) | one final class per failure |
+| [ADR-009](docs/adr/ADR-009-the-unary-lane.md) | an instruction lane for a unary call |
 | [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md) | the gates of Specification 4.8.1, measured |
 | [QD-V460-COMPLIANCE](docs/quality/QD-V460-COMPLIANCE.md) | the gates of Specification 4.6.0, measured |
 | [Quality report](docs/quality/QD-V433-COMPLIANCE.md) | Spec V4.3.3 gates and deviations |
