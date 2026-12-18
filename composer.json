@@ -29,8 +29,8 @@
         "php": "^8.4",
         "kariricode/contract": "^2.14.1",
         "kariricode/exception": "^2.1",
-        "kariricode/http": "^5.0",
-        "kariricode/router": "^5.0",
+        "kariricode/http": "^6.0.1",
+        "kariricode/router": "^6.0.1",
         "psr/clock": "^1.0"
     },
     "suggest": {
@@ -62,11 +62,11 @@
                 "version": "5.0",
                 "level": 1
             },
-            "spec": "4.6.0",
+            "spec": "4.8.1",
             "error-code-range": "GRPC 1900–1999"
         },
         "branch-alias": {
-            "dev-main": "5.x-dev"
+            "dev-main": "6.x-dev"
         }
     },
     "scripts": {

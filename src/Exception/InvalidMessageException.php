@@ -4,94 +4,43 @@ declare(strict_types=1);
 
 namespace KaririCode\Grpc\Exception;
 
-use KaririCode\Exception\ValidationException;
+// ── Exception: InvalidMessageException ───────────────────────────────
+// A value that breaks a rule of gRPC or of the JSON codec (codes 1910–1920).
+// ─────────────────────────────────────────────────────────────────────
 
 /**
- * A value from a client or the transport breaks a rule of gRPC over
- * HTTP/2 or of the JSON codec: a metadata key or value, a reserved key, a
- * service or method name, a :path, the peer address, a grpc-timeout, or a
- * JSON message that is malformed, not an object, or cannot be encoded.
- * The transport answers the call with INVALID_ARGUMENT or INTERNAL; the
- * message names the rule and never the value (errata E-047).
+ * A value from a client or the transport breaks a rule of gRPC over HTTP/2
+ * or of the JSON codec: a metadata key or value, a reserved key, a service
+ * or method name, a :path, the peer address, a grpc-timeout, or a JSON
+ * message that is malformed, not an object, or cannot be encoded. Messages
+ * name the rule and never the value (E-047).
  *
- * ARFA 1.3: P2 (input checked where it enters). Spec V4.3.3: final, a
- * kariricode/contract Validation failure, built by named constructors.
+ * Implemented by the final failures InvalidMetadataKeyException
+ * (GRPC_1910), InvalidMetadataValueException (GRPC_1912),
+ * InvalidMethodNameException (GRPC_1914), InvalidPathException
+ * (GRPC_1915), InvalidPeerException (GRPC_1916),
+ * InvalidServiceNameException (GRPC_1913), InvalidTimeoutException
+ * (GRPC_1917), JsonNotAnObjectException (GRPC_1919),
+ * MalformedJsonException (GRPC_1918), ReservedMetadataKeyException
+ * (GRPC_1911), UnencodableJsonException (GRPC_1920). Since 6.0.0 it is an
+ * interface: each failure is its own final class (ADR-008), and a catch of
+ * this name keeps working.
  *
- * Preconditions: none.
+ * Preconditions: implemented only by the final exceptions of this
+ * namespace.
  *
- * Thread-safety: an exception belongs to the call that threw it.
+ * Thread-safety: an interface.
  *
  * Side effects: none.
  *
  * Example:
  *
- *     try {
- *         $request = GrpcRequest::fromPath($headers[':path'], $message, new Metadata($custom));
- *     } catch (InvalidMessageException $e) {
- *         $e->errorCode;   // GrpcCode::InvalidPath (1915), InvalidMetadataKey (1910), ...
- *     }
+ *     try { $request = GrpcRequest::fromPath($headers[':path'], $message, new Metadata($custom)); } catch (InvalidMessageException $e) { $status = Status::invalidArgument(); }
  *
- * References: gRPC over HTTP/2 (doc/PROTOCOL-HTTP2.md); RFC 8259 (JSON);
- * KaririCode Spec V4.3.3 §8.4; ADR-002, ADR-003, ADR-006.
+ * References: KaririCode Specification 4.8.1 §8.4; ADR-003, ADR-008.
  *
- * @see https://github.com/grpc/grpc/blob/master/doc/PROTOCOL-HTTP2.md
+ * @see https://github.com/KaririCode-PHP/exception/blob/main/CODE-BLOCKS.md
  *
  * @api
  */
-final class InvalidMessageException extends ValidationException
-{
-    public static function invalidMetadataKey(): self
-    {
-        return new self(GrpcCode::InvalidMetadataKey, 'A metadata key is one or more of 0-9, a-z, "_", "-" and ".".');
-    }
-
-    public static function reservedMetadataKey(): self
-    {
-        return new self(GrpcCode::ReservedMetadataKey, 'Metadata keys that start with "grpc-" are reserved for the protocol.');
-    }
-
-    public static function invalidMetadataValue(): self
-    {
-        return new self(GrpcCode::InvalidMetadataValue, 'An ASCII metadata value holds space and printable ASCII only; binary values use a key ending in "-bin".');
-    }
-
-    public static function invalidServiceName(): self
-    {
-        return new self(GrpcCode::InvalidServiceName, 'A service name is dot-separated identifiers, such as "shop.Cart".');
-    }
-
-    public static function invalidMethodName(): self
-    {
-        return new self(GrpcCode::InvalidMethodName, 'A method name is one identifier, such as "AddItem".');
-    }
-
-    public static function invalidPath(): self
-    {
-        return new self(GrpcCode::InvalidPath, 'A gRPC :path is "/" service "/" method.');
-    }
-
-    public static function invalidPeer(): self
-    {
-        return new self(GrpcCode::InvalidPeer, 'The peer is an IPv4 or IPv6 address without a port, or empty.');
-    }
-
-    public static function invalidTimeout(): self
-    {
-        return new self(GrpcCode::InvalidTimeout, 'A grpc-timeout is one to eight digits and a unit: H, M, S, m, u or n.');
-    }
-
-    public static function malformedJson(): self
-    {
-        return new self(GrpcCode::MalformedJson, 'The message is not valid JSON.');
-    }
-
-    public static function jsonNotAnObject(): self
-    {
-        return new self(GrpcCode::JsonNotAnObject, 'A JSON message is an object.');
-    }
-
-    public static function unencodableJson(): self
-    {
-        return new self(GrpcCode::UnencodableJson, 'The message cannot be encoded as JSON: invalid UTF-8, a non-finite number or too deep.');
-    }
-}
+interface InvalidMessageException extends GrpcException {}

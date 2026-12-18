@@ -4,53 +4,42 @@ declare(strict_types=1);
 
 namespace KaririCode\Grpc\Exception;
 
-use KaririCode\Exception\ProtocolException;
 use KaririCode\Grpc\Enum\StatusCode;
+
+// ── Exception: FrameException ────────────────────────────────────────
+// A length-prefixed message that breaks the framing (codes 1930, 1931).
+// ─────────────────────────────────────────────────────────────────────
 
 /**
  * A length-prefixed message breaks the framing of gRPC over HTTP/2: its
  * declared length is above the receive limit, or its compressed-flag byte
- * is neither 0 nor 1. Each carries the status the server answers with:
- * RESOURCE_EXHAUSTED for the limit, INTERNAL for the flag.
+ * is neither 0 nor 1. Each carries the status the transport answers with
+ * in $status.
  *
- * ARFA 1.3: P2 (the first stage of the read path). Spec V4.3.3: final, a
- * kariricode/contract Protocol failure, built by named constructors.
+ * Implemented by the final failures InvalidCompressedFlagException
+ * (GRPC_1931), MessageTooLargeException (GRPC_1930). Since 6.0.0 it is an
+ * interface: each failure is its own final class (ADR-008), and a catch of
+ * this name keeps working.
  *
- * Preconditions: messages name the rule, never the bytes (errata E-047).
+ * Preconditions: implemented only by the final exceptions of this
+ * namespace.
  *
- * Thread-safety: an exception belongs to the call that threw it.
+ * Thread-safety: an interface.
  *
  * Side effects: none.
  *
  * Example:
  *
- *     try {
- *         $result = $framer->parse($body);
- *     } catch (FrameException $e) {
- *         $response = GrpcResponse::error(new Status($e->status, 'Message rejected'));
- *     }
+ *     try { $result = $framer->parse($body); } catch (FrameException $e) { $response = GrpcResponse::error(new Status($e->status, 'Message rejected')); }
  *
- * References: gRPC over HTTP/2 (Length-Prefixed-Message); KaririCode Spec
- * V4.3.3 §8.4; ADR-003, ADR-006.
+ * References: KaririCode Specification 4.8.1 §8.4; ADR-003, ADR-008.
  *
- * @see https://github.com/grpc/grpc/blob/master/doc/PROTOCOL-HTTP2.md#requests
+ * @see https://github.com/KaririCode-PHP/exception/blob/main/CODE-BLOCKS.md
  *
  * @api
  */
-final class FrameException extends ProtocolException
+interface FrameException extends GrpcException
 {
-    private function __construct(GrpcCode $code, public readonly StatusCode $status, string $message)
-    {
-        parent::__construct($code, $message);
-    }
-
-    public static function messageTooLarge(): self
-    {
-        return new self(code: GrpcCode::MessageTooLarge, status: StatusCode::ResourceExhausted, message: 'The message is longer than the receive limit.');
-    }
-
-    public static function invalidCompressedFlag(): self
-    {
-        return new self(code: GrpcCode::InvalidCompressedFlag, status: StatusCode::Internal, message: 'The compressed flag of a message is 0 or 1.');
-    }
+    /** The status the transport answers the call with. */
+    public StatusCode $status { get; }
 }

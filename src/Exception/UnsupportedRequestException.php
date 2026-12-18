@@ -4,36 +4,49 @@ declare(strict_types=1);
 
 namespace KaririCode\Grpc\Exception;
 
-use KaririCode\Exception\ValidationException;
+use KaririCode\Exception\ConfigurationException;
+
+// ── Exception: UnsupportedRequestException ───────────────────────────
+// GrpcNormalizer given something other than a GrpcRequest (code 1950).
+// ─────────────────────────────────────────────────────────────────────
 
 /**
- * GrpcNormalizer was given something other than a GrpcRequest: a wiring
- * error, since the router asks canNormalize() first.
+ * GrpcNormalizer::normalize() received something canNormalize() refuses.
+ * The router asks canNormalize() first, so this marks a caller that
+ * skipped that step (E-076).
  *
- * ARFA 1.3: P4 (the router stays protocol-agnostic). Spec V4.3.3: final, a
- * kariricode/contract Validation failure, built by a named constructor.
+ * One final class per failure (KaririCode Specification 4.8.1 §8.4,
+ * ADR-008): a kariricode/contract Configuration failure, code GRPC_1950
+ * (GrpcCode::NotAGrpcRequest). Its private constructor fixes the code;
+ * each named constructor states one rule.
  *
- * Preconditions: none.
+ * Preconditions: built only by its named constructors; a message states
+ * the rule and never repeats a value a client supplied (E-047).
  *
- * Thread-safety: an exception belongs to the call that threw it.
+ * Thread-safety: an exception, created per failure.
  *
  * Side effects: none.
  *
  * Example:
  *
- *     (new GrpcNormalizer())->normalize(new \stdClass());   // UnsupportedRequestException 1950
+ *     (new GrpcNormalizer())->normalize(new \stdClass());   // UnsupportedRequestException GRPC_1950
  *
- * References: kariricode/router RequestNormalizer; KaririCode Spec V4.3.3
- * §8.4; ADR-001, ADR-003.
+ * References: kariricode/router RequestNormalizer; ADR-001; KaririCode
+ * Specification 4.8.1 §8.4; ADR-003, ADR-008.
  *
  * @see https://github.com/KaririCode-PHP/router
  *
  * @api
  */
-final class UnsupportedRequestException extends ValidationException
+final class UnsupportedRequestException extends ConfigurationException implements GrpcException
 {
+    private function __construct(string $message)
+    {
+        parent::__construct(errorCode: GrpcCode::NotAGrpcRequest, message: $message);
+    }
+
     public static function notAGrpcRequest(): self
     {
-        return new self(GrpcCode::NotAGrpcRequest, 'GrpcNormalizer normalizes GrpcRequest objects only.');
+        return new self('GrpcNormalizer normalizes GrpcRequest objects only.');
     }
 }

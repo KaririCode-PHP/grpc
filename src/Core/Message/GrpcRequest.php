@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace KaririCode\Grpc\Core\Message;
 
 use KaririCode\Grpc\Enum\CallType;
-use KaririCode\Grpc\Exception\InvalidMessageException;
+use KaririCode\Grpc\Exception\InvalidMethodNameException;
+use KaririCode\Grpc\Exception\InvalidPathException;
+use KaririCode\Grpc\Exception\InvalidPeerException;
+use KaririCode\Grpc\Exception\InvalidServiceNameException;
 
 /**
  * One call as the server receives it: the service and method of its
@@ -61,15 +64,15 @@ final readonly class GrpcRequest
         public array $attributes = [],
     ) {
         if (preg_match(self::SERVICE_PATTERN, $service) !== 1) {
-            throw InvalidMessageException::invalidServiceName();
+            throw InvalidServiceNameException::malformed();
         }
 
         if (preg_match(self::METHOD_PATTERN, $method) !== 1) {
-            throw InvalidMessageException::invalidMethodName();
+            throw InvalidMethodNameException::malformed();
         }
 
         if ($peer !== '' && filter_var($peer, FILTER_VALIDATE_IP) === false) {
-            throw InvalidMessageException::invalidPeer();
+            throw InvalidPeerException::notAnAddress();
         }
     }
 
@@ -77,7 +80,7 @@ final readonly class GrpcRequest
     public static function fromPath(string $path, string $message = '', Metadata $metadata = new Metadata()): self
     {
         if (preg_match('#\A/([^/]+)/([^/]+)\z#', $path, $match) !== 1) {
-            throw InvalidMessageException::invalidPath();
+            throw InvalidPathException::malformed();
         }
 
         return new self(service: $match[1], method: $match[2], message: $message, metadata: $metadata);

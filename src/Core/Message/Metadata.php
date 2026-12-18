@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace KaririCode\Grpc\Core\Message;
 
 use KaririCode\Grpc\Exception\InvalidMessageException;
+use KaririCode\Grpc\Exception\InvalidMetadataKeyException;
+use KaririCode\Grpc\Exception\InvalidMetadataValueException;
+use KaririCode\Grpc\Exception\ReservedMetadataKeyException;
 
 /**
  * The custom metadata of a call (request headers, response headers or
@@ -133,14 +136,14 @@ final readonly class Metadata
         $key = strtolower($key);
 
         if (preg_match(self::KEY, $key) !== 1) {
-            throw InvalidMessageException::invalidMetadataKey();
+            throw InvalidMetadataKeyException::malformed();
         }
 
-        return str_starts_with($key, 'grpc-') ? throw InvalidMessageException::reservedMetadataKey() : $key;
+        return str_starts_with($key, 'grpc-') ? throw ReservedMetadataKeyException::grpcPrefix() : $key;
     }
 
     private static function value(string $key, string $value): string
     {
-        return self::isBinaryKey($key) || preg_match(self::ASCII_VALUE, $value) === 1 ? $value : throw InvalidMessageException::invalidMetadataValue();
+        return self::isBinaryKey($key) || preg_match(self::ASCII_VALUE, $value) === 1 ? $value : throw InvalidMetadataValueException::notPrintableAscii();
     }
 }

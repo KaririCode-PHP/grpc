@@ -7,19 +7,26 @@ namespace KaririCode\Grpc\Exception;
 use KaririCode\Exception\RuntimeException;
 use KaririCode\Grpc\Core\Message\Status;
 
+// ── Exception: StatusException ───────────────────────────────────────
+// A call ended with a gRPC status (code 1900).
+// ─────────────────────────────────────────────────────────────────────
+
 /**
  * Ends a call with a gRPC status from anywhere in a service or an
  * interceptor: UnaryHandler catches it and answers with its status, as if
  * the handler had returned GrpcResponse::error($status). The status
- * message and details are the application's, written for the client.
+ * message and details are the application's, written for the client; the
+ * exception message names only the status code.
  *
- * ARFA 1.3: P5 (an outcome with its status). Spec V4.3.3: final, a
- * kariricode/contract Runtime failure, built by a named constructor.
+ * One final class per failure (KaririCode Specification 4.8.1 §8.4,
+ * ADR-008): a kariricode/contract Runtime failure, code GRPC_1900
+ * (GrpcCode::CallFailed). Its private constructor fixes the code; each
+ * named constructor states one rule.
  *
- * Preconditions: the status is not OK; an OK status reaches the client as
- * an error response without a message.
+ * Preconditions: built only by its named constructors; a message states
+ * the rule and never repeats a value a client supplied (E-047).
  *
- * Thread-safety: an exception belongs to the call that threw it.
+ * Thread-safety: an exception, created per failure.
  *
  * Side effects: none.
  *
@@ -27,22 +34,27 @@ use KaririCode\Grpc\Core\Message\Status;
  *
  *     $user = $users->find($id) ?? throw StatusException::failed(Status::notFound('No such user'));
  *
- * References: gRPC status codes; KaririCode Spec V4.3.3 §8.4; ADR-001,
- * ADR-003.
+ * References: gRPC status codes; ADR-001; KaririCode Specification 4.8.1
+ * §8.4; ADR-003, ADR-008.
  *
  * @see https://grpc.io/docs/guides/error/
  *
  * @api
  */
-final class StatusException extends RuntimeException
+final class StatusException extends RuntimeException implements GrpcException
 {
-    private function __construct(GrpcCode $code, public readonly Status $status)
+    /** The status the client receives. */
+    public private(set) Status $status;
+
+    private function __construct(Status $status)
     {
-        parent::__construct($code, sprintf('The call failed with status %s.', self::quote($status->code->name)));
+        parent::__construct(errorCode: GrpcCode::CallFailed, message: 'The call failed with status ' . self::quote($status->code->name) . '.');
+        $this->status = $status;
     }
 
+    /** The call ends with this status; an OK status reaches the client as an error response without a message. */
     public static function failed(Status $status): self
     {
-        return new self(GrpcCode::CallFailed, $status);
+        return new self($status);
     }
 }

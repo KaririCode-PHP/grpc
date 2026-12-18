@@ -6,7 +6,8 @@ namespace KaririCode\Grpc\Core\Server;
 
 use KaririCode\Grpc\Core\Message\GrpcRequest;
 use KaririCode\Grpc\Enum\CallType;
-use KaririCode\Grpc\Exception\InvalidConfigurationException;
+use KaririCode\Grpc\Exception\InvalidDescriptorMethodException;
+use KaririCode\Grpc\Exception\InvalidDescriptorServiceException;
 
 /**
  * One method of a service, as its .proto declares it: the service, the
@@ -45,11 +46,11 @@ final readonly class MethodDescriptor
         public CallType $callType = CallType::Unary,
     ) {
         if (preg_match(GrpcRequest::SERVICE_PATTERN, $serviceName) !== 1) {
-            throw InvalidConfigurationException::invalidDescriptorService($serviceName);
+            throw InvalidDescriptorServiceException::malformed($serviceName);
         }
 
         if (preg_match(GrpcRequest::METHOD_PATTERN, $methodName) !== 1) {
-            throw InvalidConfigurationException::invalidDescriptorMethod($methodName);
+            throw InvalidDescriptorMethodException::malformed($methodName);
         }
 
         $this->fullPath = '/' . $serviceName . '/' . $methodName;
