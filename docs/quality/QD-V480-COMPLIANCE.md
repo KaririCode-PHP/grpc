@@ -1,11 +1,11 @@
 # QD-V480-COMPLIANCE: kariricode/grpc
 
 Quality record against KaririCode Specification 4.8.1 (§29.4), written from
-measured runs: a local run of the pull request at `be35bfdf89e47d6ab19729e05f983994334f8c2c`
-(2026-12-18), on PHP 8.4.28 with KaririCode Devkit 1.9.0 (`kcode.phar`, SHA-256
+measured runs: the CI run of `main` at `e976e1b7dbd6208807a3e15aca18c659174f362f`
+(2026-12-18), [run 50272587246](https://github.com/KaririCode-PHP/grpc/actions/runs/50272587246), on PHP 8.4.29 with
+KaririCode Devkit 1.9.0 (`kcode.phar`, SHA-256
 `a60e91f4e53086d371afae19967cfca9de83092665de304c2cfe7f8d24176d4b`) and the
-tools locked in `devkit.lock`; the CI run of `main` replaces it before
-the release.
+tools locked in `devkit.lock`. The component version is 6.0.0, released from this revision.
 
 **Status: PASS** — every §29.1 check that applies ran and passed.
 
@@ -19,7 +19,7 @@ the release.
 | Static analysis | `composer phpstan` | level max, 0 errors, no baseline | no errors | pass |
 | Type coverage | `composer psalm` | error level 1, 0 errors, no baseline | no errors | pass |
 | Complexity | `composer complexity` | §13 budgets | 157 methods within the §13 budgets of the Specification 4.8.0; 0 accepted breaches | pass |
-| Algorithmic cost | `kcode perf:audit` | 0 findings outside the baseline | 50 file(s) in 77 ms, 0 finding(s), 0 accepted by the baseline | pass |
+| Algorithmic cost | `kcode perf:audit` | 0 findings outside the baseline | 50 file(s) in 32 ms, 0 finding(s), 0 accepted by the baseline | pass |
 | Instruction counts | `composer perf-cachegrind` | every lane within 1% of the baseline (§13.4) | grpc-unary 8,935,427 (opcache) and 7,461,752 (jit) instructions per steady pass, PHP 8.4.28, with `opcache.file_update_protection=0`; a pass serves 100 unary calls: each parses a length-prefixed message, builds the request from its :path with four metadata entries, a peer and a grpc-timeout, runs an API-key interceptor and a service that decodes and encodes JSON, frames the answer and encodes its status message (local run; ADR-009) | pass |
 | Unit tests | `composer test` | every suite passes; failOn* set | 247 tests, 1782 assertions | pass |
 | Mutation | `composer mutation` | MSI and covered MSI ≥ 80% | covered-code MSI 100%, mutation code coverage 100%, 0 escaped | pass |
@@ -32,7 +32,7 @@ PHPStan and Psalm run without a baseline, and the `perf:audit` baseline is empty
 ## Reproduction
 
 CI repeats every row above on each push to `main` and on each pull request
-(the local run), except the instruction counts, which need Valgrind and the
+([run 50272587246](https://github.com/KaririCode-PHP/grpc/actions/runs/50272587246)), except the instruction counts, which need Valgrind and the
 PHP build of the baseline: `composer perf-cachegrind` repeats them locally
 (ADR-009).
 
