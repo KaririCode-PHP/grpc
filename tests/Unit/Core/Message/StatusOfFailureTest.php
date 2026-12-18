@@ -73,10 +73,12 @@ final class StatusOfFailureTest extends TestCase
         $invalid = Status::of(Failure::invalid(self::validationResult([self::error('items.0.sku', 'required', 'The SKU is required.')])));
         $exhausted = Status::of(Failure::of(self::exhausted(12)));
         $plain = Status::of(Failure::of(new class ('no cart') extends \OutOfBoundsException implements NotFound {}));
+        $coded = Status::of(Failure::of(new class ('[CT_7210] No cart has that id.') extends \OutOfBoundsException implements NotFound {}));
 
         self::assertSame([['type' => 'FieldViolation', 'field' => 'items.0.sku', 'description' => 'The SKU is required.', 'reason' => 'required']], $invalid->details);
         self::assertSame([['type' => 'RetryInfo', 'retryDelaySeconds' => 12]], $exhausted->details);
         self::assertSame([], $plain->details);
+        self::assertSame([['type' => 'ErrorInfo', 'reason' => 'CT_7210']], $coded->details);
     }
 
     private static function exhausted(?int $delay): ResourceExhausted

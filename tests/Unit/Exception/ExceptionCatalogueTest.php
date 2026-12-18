@@ -11,11 +11,31 @@ use KaririCode\Contract\Exception\Validation;
 use KaririCode\Exception\CodeBlock;
 use KaririCode\Grpc\Core\Message\Status;
 use KaririCode\Grpc\Enum\StatusCode;
+use KaririCode\Grpc\Exception\DuplicateMethodException;
+use KaririCode\Grpc\Exception\DuplicateServiceException;
+use KaririCode\Grpc\Exception\ForeignMethodException;
 use KaririCode\Grpc\Exception\FrameException;
 use KaririCode\Grpc\Exception\GrpcCode;
+use KaririCode\Grpc\Exception\GrpcException;
+use KaririCode\Grpc\Exception\InvalidCompressedFlagException;
 use KaririCode\Grpc\Exception\InvalidConfigurationException;
+use KaririCode\Grpc\Exception\InvalidDescriptorMethodException;
+use KaririCode\Grpc\Exception\InvalidDescriptorServiceException;
+use KaririCode\Grpc\Exception\InvalidLimitException;
 use KaririCode\Grpc\Exception\InvalidMessageException;
+use KaririCode\Grpc\Exception\InvalidMetadataKeyException;
+use KaririCode\Grpc\Exception\InvalidMetadataValueException;
+use KaririCode\Grpc\Exception\InvalidMethodNameException;
+use KaririCode\Grpc\Exception\InvalidPathException;
+use KaririCode\Grpc\Exception\InvalidPeerException;
+use KaririCode\Grpc\Exception\InvalidServiceNameException;
+use KaririCode\Grpc\Exception\InvalidTimeoutException;
+use KaririCode\Grpc\Exception\JsonNotAnObjectException;
+use KaririCode\Grpc\Exception\MalformedJsonException;
+use KaririCode\Grpc\Exception\MessageTooLargeException;
+use KaririCode\Grpc\Exception\ReservedMetadataKeyException;
 use KaririCode\Grpc\Exception\StatusException;
+use KaririCode\Grpc\Exception\UnencodableJsonException;
 use KaririCode\Grpc\Exception\UnsupportedRequestException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -23,65 +43,82 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(GrpcCode::class)]
+#[CoversClass(DuplicateMethodException::class)]
+#[CoversClass(DuplicateServiceException::class)]
+#[CoversClass(ForeignMethodException::class)]
+#[CoversClass(InvalidCompressedFlagException::class)]
+#[CoversClass(InvalidDescriptorMethodException::class)]
+#[CoversClass(InvalidDescriptorServiceException::class)]
+#[CoversClass(InvalidLimitException::class)]
+#[CoversClass(InvalidMetadataKeyException::class)]
+#[CoversClass(InvalidMetadataValueException::class)]
+#[CoversClass(InvalidMethodNameException::class)]
+#[CoversClass(InvalidPathException::class)]
+#[CoversClass(InvalidPeerException::class)]
+#[CoversClass(InvalidServiceNameException::class)]
+#[CoversClass(InvalidTimeoutException::class)]
+#[CoversClass(JsonNotAnObjectException::class)]
+#[CoversClass(MalformedJsonException::class)]
+#[CoversClass(MessageTooLargeException::class)]
+#[CoversClass(ReservedMetadataKeyException::class)]
 #[CoversClass(StatusException::class)]
-#[CoversClass(InvalidMessageException::class)]
-#[CoversClass(FrameException::class)]
-#[CoversClass(InvalidConfigurationException::class)]
+#[CoversClass(UnencodableJsonException::class)]
 #[CoversClass(UnsupportedRequestException::class)]
 final class ExceptionCatalogueTest extends TestCase
 {
     /**
-     * @return iterable<string, array{\Closure(): \Throwable, GrpcCode, class-string, string}>
+     * @return iterable<string, array{\Closure(): GrpcException, GrpcCode, class-string, class-string, string}>
      */
-    public static function factories(): iterable
+    public static function failures(): iterable
     {
-        yield 'call failed' => [static fn() => StatusException::failed(Status::notFound()), GrpcCode::CallFailed, Runtime::class, 'failed with status "NotFound"'];
-        yield 'metadata key' => [static fn() => InvalidMessageException::invalidMetadataKey(), GrpcCode::InvalidMetadataKey, Validation::class, '0-9, a-z'];
-        yield 'reserved key' => [static fn() => InvalidMessageException::reservedMetadataKey(), GrpcCode::ReservedMetadataKey, Validation::class, 'reserved for the protocol'];
-        yield 'metadata value' => [static fn() => InvalidMessageException::invalidMetadataValue(), GrpcCode::InvalidMetadataValue, Validation::class, 'printable ASCII'];
-        yield 'service name' => [static fn() => InvalidMessageException::invalidServiceName(), GrpcCode::InvalidServiceName, Validation::class, 'dot-separated identifiers'];
-        yield 'method name' => [static fn() => InvalidMessageException::invalidMethodName(), GrpcCode::InvalidMethodName, Validation::class, 'one identifier'];
-        yield 'path' => [static fn() => InvalidMessageException::invalidPath(), GrpcCode::InvalidPath, Validation::class, ':path'];
-        yield 'peer' => [static fn() => InvalidMessageException::invalidPeer(), GrpcCode::InvalidPeer, Validation::class, 'without a port'];
-        yield 'timeout' => [static fn() => InvalidMessageException::invalidTimeout(), GrpcCode::InvalidTimeout, Validation::class, 'one to eight digits'];
-        yield 'malformed JSON' => [static fn() => InvalidMessageException::malformedJson(), GrpcCode::MalformedJson, Validation::class, 'not valid JSON'];
-        yield 'JSON not an object' => [static fn() => InvalidMessageException::jsonNotAnObject(), GrpcCode::JsonNotAnObject, Validation::class, 'is an object'];
-        yield 'unencodable JSON' => [static fn() => InvalidMessageException::unencodableJson(), GrpcCode::UnencodableJson, Validation::class, 'cannot be encoded'];
-        yield 'message too large' => [static fn() => FrameException::messageTooLarge(), GrpcCode::MessageTooLarge, Protocol::class, 'receive limit'];
-        yield 'compressed flag' => [static fn() => FrameException::invalidCompressedFlag(), GrpcCode::InvalidCompressedFlag, Protocol::class, '0 or 1'];
-        yield 'limit' => [static fn() => InvalidConfigurationException::nonPositiveLimit('maxMessageSize'), GrpcCode::NonPositiveLimit, Configuration::class, '"maxMessageSize" must be at least 1'];
-        yield 'descriptor service' => [static fn() => InvalidConfigurationException::invalidDescriptorService('shop/Cart'), GrpcCode::InvalidDescriptorService, Configuration::class, '"shop/Cart" is not'];
-        yield 'descriptor method' => [static fn() => InvalidConfigurationException::invalidDescriptorMethod('Add Item'), GrpcCode::InvalidDescriptorMethod, Configuration::class, '"Add Item" is not'];
-        yield 'duplicate service' => [static fn() => InvalidConfigurationException::duplicateService('shop.Cart'), GrpcCode::DuplicateService, Configuration::class, '"shop.Cart" is already registered'];
-        yield 'duplicate method' => [static fn() => InvalidConfigurationException::duplicateMethod('/shop.Cart/Add'), GrpcCode::DuplicateMethod, Configuration::class, '"/shop.Cart/Add" is described twice'];
-        yield 'foreign method' => [static fn() => InvalidConfigurationException::foreignMethod('/a.B/C', 'shop.Cart'), GrpcCode::ForeignMethod, Configuration::class, '"/a.B/C" does not belong to the service "shop.Cart"'];
-        yield 'not a request' => [static fn() => UnsupportedRequestException::notAGrpcRequest(), GrpcCode::NotAGrpcRequest, Validation::class, 'GrpcRequest objects only'];
+        yield 'StatusException' => [static fn(): GrpcException => StatusException::failed(Status::notFound()), GrpcCode::CallFailed, Runtime::class, GrpcException::class, 'failed with status "NotFound"'];
+        yield 'InvalidMetadataKeyException' => [static fn(): GrpcException => InvalidMetadataKeyException::malformed(), GrpcCode::InvalidMetadataKey, Validation::class, InvalidMessageException::class, '0-9, a-z'];
+        yield 'ReservedMetadataKeyException' => [static fn(): GrpcException => ReservedMetadataKeyException::grpcPrefix(), GrpcCode::ReservedMetadataKey, Validation::class, InvalidMessageException::class, 'reserved for the protocol'];
+        yield 'InvalidMetadataValueException' => [static fn(): GrpcException => InvalidMetadataValueException::notPrintableAscii(), GrpcCode::InvalidMetadataValue, Validation::class, InvalidMessageException::class, 'printable ASCII'];
+        yield 'InvalidServiceNameException' => [static fn(): GrpcException => InvalidServiceNameException::malformed(), GrpcCode::InvalidServiceName, Validation::class, InvalidMessageException::class, 'dot-separated identifiers'];
+        yield 'InvalidMethodNameException' => [static fn(): GrpcException => InvalidMethodNameException::malformed(), GrpcCode::InvalidMethodName, Validation::class, InvalidMessageException::class, 'one identifier'];
+        yield 'InvalidPathException' => [static fn(): GrpcException => InvalidPathException::malformed(), GrpcCode::InvalidPath, Validation::class, InvalidMessageException::class, ':path'];
+        yield 'InvalidPeerException' => [static fn(): GrpcException => InvalidPeerException::notAnAddress(), GrpcCode::InvalidPeer, Configuration::class, InvalidMessageException::class, 'without a port'];
+        yield 'InvalidTimeoutException' => [static fn(): GrpcException => InvalidTimeoutException::malformed(), GrpcCode::InvalidTimeout, Validation::class, InvalidMessageException::class, 'one to eight digits'];
+        yield 'MalformedJsonException' => [static fn(): GrpcException => MalformedJsonException::inMessage(), GrpcCode::MalformedJson, Validation::class, InvalidMessageException::class, 'not valid JSON'];
+        yield 'JsonNotAnObjectException' => [static fn(): GrpcException => JsonNotAnObjectException::inMessage(), GrpcCode::JsonNotAnObject, Validation::class, InvalidMessageException::class, 'is an object'];
+        yield 'UnencodableJsonException' => [static fn(): GrpcException => UnencodableJsonException::forMessage(), GrpcCode::UnencodableJson, Configuration::class, InvalidMessageException::class, 'cannot be encoded'];
+        yield 'MessageTooLargeException' => [static fn(): GrpcException => MessageTooLargeException::aboveLimit(), GrpcCode::MessageTooLarge, Protocol::class, FrameException::class, 'receive limit'];
+        yield 'InvalidCompressedFlagException' => [static fn(): GrpcException => InvalidCompressedFlagException::notZeroOrOne(), GrpcCode::InvalidCompressedFlag, Protocol::class, FrameException::class, '0 or 1'];
+        yield 'InvalidLimitException' => [static fn(): GrpcException => InvalidLimitException::belowOne('maxMessageSize'), GrpcCode::NonPositiveLimit, Configuration::class, InvalidConfigurationException::class, '"maxMessageSize" must be at least 1'];
+        yield 'InvalidDescriptorServiceException' => [static fn(): GrpcException => InvalidDescriptorServiceException::malformed('shop/Cart'), GrpcCode::InvalidDescriptorService, Configuration::class, InvalidConfigurationException::class, '"shop/Cart" is not'];
+        yield 'InvalidDescriptorMethodException' => [static fn(): GrpcException => InvalidDescriptorMethodException::malformed('Add Item'), GrpcCode::InvalidDescriptorMethod, Configuration::class, InvalidConfigurationException::class, '"Add Item" is not'];
+        yield 'DuplicateServiceException' => [static fn(): GrpcException => DuplicateServiceException::registered('shop.Cart'), GrpcCode::DuplicateService, Configuration::class, InvalidConfigurationException::class, '"shop.Cart" is already registered'];
+        yield 'DuplicateMethodException' => [static fn(): GrpcException => DuplicateMethodException::describedTwice('/shop.Cart/Add'), GrpcCode::DuplicateMethod, Configuration::class, InvalidConfigurationException::class, '"/shop.Cart/Add" is described twice'];
+        yield 'ForeignMethodException' => [static fn(): GrpcException => ForeignMethodException::ofAnotherService('/a.B/C', 'shop.Cart'), GrpcCode::ForeignMethod, Configuration::class, InvalidConfigurationException::class, '"/a.B/C" does not belong to the service "shop.Cart"'];
+        yield 'UnsupportedRequestException' => [static fn(): GrpcException => UnsupportedRequestException::notAGrpcRequest(), GrpcCode::NotAGrpcRequest, Configuration::class, GrpcException::class, 'GrpcRequest objects only'];
     }
 
     /**
-     * @param \Closure(): \Throwable $factory
-     * @param class-string           $family
+     * @param \Closure(): GrpcException $build
+     * @param class-string               $family
+     * @param class-string               $catch the 5.x name a catch keeps using
      */
     #[Test]
-    #[DataProvider('factories')]
-    public function everyFactoryCarriesItsCodeFamilyAndPrefixedMessage(\Closure $factory, GrpcCode $code, string $family, string $message): void
+    #[DataProvider('failures')]
+    public function eachFailureCarriesItsCodeFamilyAndPrefixedMessage(\Closure $build, GrpcCode $code, string $family, string $catch, string $message): void
     {
-        $exception = $factory();
+        $failure = $build();
 
-        self::assertInstanceOf($family, $exception);
-        self::assertSame($code->value, $exception->getCode());
-        self::assertTrue(property_exists($exception, 'errorCode'));
-        self::assertSame($code, $exception->errorCode);
-        self::assertStringStartsWith('[GRPC_' . $code->value . '] ', $exception->getMessage());
-        self::assertStringContainsString($message, $exception->getMessage());
+        self::assertInstanceOf($family, $failure);
+        self::assertInstanceOf($catch, $failure);
+        self::assertSame($code->value, $failure->getCode());
+        self::assertSame($code, $failure->errorCode);
+        self::assertStringStartsWith('[GRPC_' . $code->value . '] ', $failure->getMessage());
+        self::assertStringContainsString($message, $failure->getMessage());
     }
 
     #[Test]
-    public function everyCodeHasAFactoryAndSitsInTheGrpcBlock(): void
+    public function everyCodeHasItsClassAndSitsInTheGrpcBlock(): void
     {
-        $used = array_map(static fn(array $row): GrpcCode => $row[1], iterator_to_array(self::factories()));
+        $used = array_map(static fn(array $row): GrpcCode => $row[1], iterator_to_array(self::failures()));
 
-        self::assertEqualsCanonicalizing(GrpcCode::cases(), array_values($used), 'one factory per code, no orphan codes');
+        self::assertEqualsCanonicalizing(GrpcCode::cases(), array_values($used), 'one class per code, no orphan codes');
         self::assertSame('GRPC', GrpcCode::prefix());
         self::assertEquals(new CodeBlock(1900, 1999), GrpcCode::block());
 
@@ -94,18 +131,18 @@ final class ExceptionCatalogueTest extends TestCase
     public function failuresCarryTheStatusTheClientReceives(): void
     {
         $status = Status::permissionDenied('Not your cart');
+        $frames = [MessageTooLargeException::aboveLimit(), InvalidCompressedFlagException::notZeroOrOne()];
 
         self::assertSame($status, StatusException::failed($status)->status);
-        self::assertSame(StatusCode::ResourceExhausted, FrameException::messageTooLarge()->status);
-        self::assertSame(StatusCode::Internal, FrameException::invalidCompressedFlag()->status);
+        self::assertSame([StatusCode::ResourceExhausted, StatusCode::Internal], array_map(static fn(FrameException $frame): StatusCode => $frame->status, $frames));
     }
 
     #[Test]
     public function quotedIdentifiersCannotBreakTheLogLine(): void
     {
-        $message = InvalidConfigurationException::duplicateService("x\r\nInjected: 1")->getMessage();
+        $message = DuplicateServiceException::registered("x\r\nInjected: 1")->getMessage();
 
         self::assertStringNotContainsString("\n", $message);
-        self::assertStringContainsString('"x\r\nInjected: 1"', $message);
+        self::assertStringContainsString('"x\\r\\nInjected: 1"', $message);
     }
 }

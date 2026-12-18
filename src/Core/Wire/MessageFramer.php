@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace KaririCode\Grpc\Core\Wire;
 
-use KaririCode\Grpc\Exception\FrameException;
-use KaririCode\Grpc\Exception\InvalidConfigurationException;
+use KaririCode\Grpc\Exception\InvalidCompressedFlagException;
+use KaririCode\Grpc\Exception\InvalidLimitException;
+use KaririCode\Grpc\Exception\MessageTooLargeException;
 
 /**
  * Reads and writes the Length-Prefixed-Message of gRPC over HTTP/2: a
@@ -45,7 +46,7 @@ final readonly class MessageFramer
     public function __construct(public int $maxMessageSize = 4_194_304)
     {
         if ($maxMessageSize < 1) {
-            throw InvalidConfigurationException::nonPositiveLimit('maxMessageSize');
+            throw InvalidLimitException::belowOne('maxMessageSize');
         }
     }
 
@@ -70,13 +71,13 @@ final readonly class MessageFramer
         $flag = ord($buffer[0]);
 
         if ($flag > 1) {
-            throw FrameException::invalidCompressedFlag();
+            throw InvalidCompressedFlagException::notZeroOrOne();
         }
 
         $length = (ord($buffer[1]) << 24) | (ord($buffer[2]) << 16) | (ord($buffer[3]) << 8) | ord($buffer[4]);
 
         if ($length > $this->maxMessageSize) {
-            throw FrameException::messageTooLarge();
+            throw MessageTooLargeException::aboveLimit();
         }
 
         return strlen($buffer) < 5 + $length ? null : [new MessageFrame(substr($buffer, 5, $length), $flag === 1), 5 + $length];

@@ -14,8 +14,9 @@ namespace KaririCode\Grpc\Contract;
  * V4.3.3: an interface with no state.
  *
  * Preconditions: decode() refuses bytes that are not a message of its
- * format, and encode() an array it cannot write; both with
- * KaririCode\Grpc\Exception\InvalidMessageException.
+ * format, a Validation failure the client caused, and encode() an array it
+ * cannot write, a Configuration failure of the code that built it (E-076);
+ * both implement KaririCode\Grpc\Exception\InvalidMessageException.
  *
  * Thread-safety: implementations hold no per-call state.
  *

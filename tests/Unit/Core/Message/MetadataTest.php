@@ -7,13 +7,18 @@ namespace KaririCode\Grpc\Tests\Unit\Core\Message;
 use KaririCode\Grpc\Core\Message\Metadata;
 use KaririCode\Grpc\Exception\GrpcCode;
 use KaririCode\Grpc\Exception\InvalidMessageException;
+use KaririCode\Grpc\Exception\InvalidMetadataKeyException;
+use KaririCode\Grpc\Exception\InvalidMetadataValueException;
+use KaririCode\Grpc\Exception\ReservedMetadataKeyException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(Metadata::class)]
-#[CoversClass(InvalidMessageException::class)]
+#[CoversClass(InvalidMetadataKeyException::class)]
+#[CoversClass(ReservedMetadataKeyException::class)]
+#[CoversClass(InvalidMetadataValueException::class)]
 final class MetadataTest extends TestCase
 {
     #[Test]

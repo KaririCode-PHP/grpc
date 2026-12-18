@@ -77,7 +77,7 @@ final class ForwardedClientCertificate
     public static function certificate(array $element): ClientCertificate
     {
         $pem = rawurldecode($element['cert'] ?? '');
-        $parsed = function_exists('openssl_x509_read') ? Silently::run(static fn(): \OpenSSLCertificate|false => openssl_x509_read($pem)) : false;
+        $parsed = function_exists('openssl_x509_read') ? Silently::run(static fn(): \OpenSSLCertificate|false => openssl_x509_read($pem)) : null;
 
         return $parsed instanceof \OpenSSLCertificate
             ? ClientCertificate::fromOpenSslCertificate($parsed)

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace KaririCode\Grpc\Core\Codec;
 
 use KaririCode\Grpc\Contract\Codec;
-use KaririCode\Grpc\Exception\InvalidMessageException;
+use KaririCode\Grpc\Exception\JsonNotAnObjectException;
+use KaririCode\Grpc\Exception\MalformedJsonException;
+use KaririCode\Grpc\Exception\UnencodableJsonException;
 
 /**
  * The codec of application/grpc+json: a message is one JSON object. An
@@ -53,7 +55,7 @@ final readonly class JsonCodec implements Codec
         try {
             return json_encode($message, self::FLAGS | JSON_THROW_ON_ERROR);
         } catch (\JsonException) {
-            throw InvalidMessageException::unencodableJson();
+            throw UnencodableJsonException::forMessage();
         }
     }
 
@@ -67,7 +69,7 @@ final readonly class JsonCodec implements Codec
         try {
             return self::object($data, json_decode($data, true, 512, JSON_THROW_ON_ERROR));
         } catch (\JsonException) {
-            throw InvalidMessageException::malformedJson();
+            throw MalformedJsonException::inMessage();
         }
     }
 
@@ -78,6 +80,6 @@ final readonly class JsonCodec implements Codec
      */
     private static function object(string $data, mixed $decoded): array
     {
-        return is_array($decoded) && str_starts_with(ltrim($data, " \t\n\r"), '{') ? $decoded : throw InvalidMessageException::jsonNotAnObject();
+        return is_array($decoded) && str_starts_with(ltrim($data, " \t\n\r"), '{') ? $decoded : throw JsonNotAnObjectException::inMessage();
     }
 }

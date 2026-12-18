@@ -6,7 +6,10 @@ namespace KaririCode\Grpc\Core\Server;
 
 use KaririCode\Grpc\Contract\ServiceHandler;
 use KaririCode\Grpc\Core\Message\GrpcRequest;
-use KaririCode\Grpc\Exception\InvalidConfigurationException;
+use KaririCode\Grpc\Exception\DuplicateMethodException;
+use KaririCode\Grpc\Exception\DuplicateServiceException;
+use KaririCode\Grpc\Exception\ForeignMethodException;
+use KaririCode\Grpc\Exception\InvalidDescriptorServiceException;
 
 /**
  * The services a server answers, by name, with the methods each declared.
@@ -54,11 +57,11 @@ final class ServiceRegistry
         $name = $handler->serviceName();
 
         if (preg_match(GrpcRequest::SERVICE_PATTERN, $name) !== 1) {
-            throw InvalidConfigurationException::invalidDescriptorService($name);
+            throw InvalidDescriptorServiceException::malformed($name);
         }
 
         if (isset($this->services[$name])) {
-            throw InvalidConfigurationException::duplicateService($name);
+            throw DuplicateServiceException::registered($name);
         }
 
         $methods = self::methods($name, $descriptors);
@@ -115,10 +118,10 @@ final class ServiceRegistry
 
         foreach ($descriptors as $descriptor) {
             if ($descriptor->serviceName !== $service) {
-                throw InvalidConfigurationException::foreignMethod($descriptor->fullPath, $service);
+                throw ForeignMethodException::ofAnotherService($descriptor->fullPath, $service);
             }
 
-            $methods[$descriptor->fullPath] = isset($methods[$descriptor->fullPath]) ? throw InvalidConfigurationException::duplicateMethod($descriptor->fullPath) : $descriptor;
+            $methods[$descriptor->fullPath] = isset($methods[$descriptor->fullPath]) ? throw DuplicateMethodException::describedTwice($descriptor->fullPath) : $descriptor;
         }
 
         return $methods;
