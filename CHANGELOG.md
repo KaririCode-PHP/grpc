@@ -6,6 +6,12 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Migrate to the admitted KaririCode DevKit 1.14.0 and its first-party
+  cognitive-complexity rule (Specification 4.10.1, E-099). Preserve the
+  existing ceiling of 15 and all other locked tool packages.
+
 ## [6.0.0] — 2026-12-18
 
 Conformance with KaririCode Specification 4.8.1: each failure has its own
