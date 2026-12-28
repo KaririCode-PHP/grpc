@@ -33,10 +33,12 @@ use Psr\Clock\ClockInterface;
  * final readonly.
  *
  * Preconditions: the transport sets the peer address; the configuration
- * lists the proxies whose metadata may be believed; a proxy that forwards
+ * lists the proxies whose metadata may be believed, and each of them writes
+ * or removes every key read here on every request; a proxy that forwards
  * no validity dates refuses expired certificates itself. An XFCC header with
  * more than one element is refused: which element names the client
- * depends on the proxies' settings.
+ * depends on the proxies' settings. A call with two values of one of these
+ * keys, or with both formats, is refused for the same reason.
  *
  * Thread-safety: immutable; safe to share.
  *
@@ -92,6 +94,8 @@ final readonly class MutualTlsInterceptor implements Interceptor
         'x-client-issuer-dn', 'x-ssl-client-serial', 'x-ssl-client-sha256', 'x-ssl-client-fingerprint',
         'x-ssl-client-cert', 'x-ssl-client-notbefore', 'x-ssl-client-notafter',
     ];
+
+    private const string AMBIGUOUS = 'Forwarded client certificate is malformed or ambiguous';
 
     public function __construct(
         private TlsConfiguration $config,
@@ -151,12 +155,16 @@ final readonly class MutualTlsInterceptor implements Interceptor
     /** The certificate a trusted proxy forwarded, null for none, or the status that refuses the call. */
     private static function fromProxy(Metadata $metadata): ClientCertificate|Status|null
     {
+        if (self::isAmbiguous($metadata)) {
+            return Status::unauthenticated(self::AMBIGUOUS);
+        }
+
         $xfcc = $metadata->get('x-forwarded-client-cert');
 
         if ($xfcc !== null) {
             $elements = ForwardedClientCertificate::elements($xfcc);
 
-            return $elements !== null && count($elements) === 1 ? ForwardedClientCertificate::certificate($elements[0]) : Status::unauthenticated('Forwarded client certificate is malformed or ambiguous');
+            return $elements !== null && count($elements) === 1 ? ForwardedClientCertificate::certificate($elements[0]) : Status::unauthenticated(self::AMBIGUOUS);
         }
 
         $verify = strtoupper($metadata->get('x-ssl-client-verify') ?? '');
@@ -166,6 +174,24 @@ final readonly class MutualTlsInterceptor implements Interceptor
             '', 'NONE' => null,
             default => Status::unauthenticated('Client certificate verification failed'),
         };
+    }
+
+    /** A proxy writes one format, and each key once; anything else does not say which certificate it verified. */
+    private static function isAmbiguous(Metadata $metadata): bool
+    {
+        $present = 0;
+
+        foreach (self::PROXY_KEYS as $key) {
+            $values = count($metadata->getAll($key));
+
+            if ($values > 1) {
+                return true;
+            }
+
+            $present += $values;
+        }
+
+        return $present > 1 && $metadata->has('x-forwarded-client-cert');
     }
 
     /**

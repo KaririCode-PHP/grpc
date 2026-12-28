@@ -15,6 +15,7 @@ use KaririCode\Grpc\Tests\Support\TestCertificate;
 use KaririCode\Http\Core\Security\ClientCertificate;
 use KaririCode\Http\Core\Security\TlsConfiguration;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\Test;
@@ -147,6 +148,39 @@ final class MutualTlsInterceptorTest extends TestCase
             self::assertSame('Forwarded client certificate is malformed or ambiguous', $response->status->message);
         }
 
+        self::assertSame([], $this->handled);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, string|list<string>>}>
+     */
+    public static function ambiguousProxyMetadata(): iterable
+    {
+        $xfcc = 'Subject="CN=billing,O=Acme"';
+
+        yield 'both formats' => [['x-ssl-client-verify' => 'SUCCESS', 'x-ssl-client-dn' => 'CN=guest,O=Acme', 'x-forwarded-client-cert' => $xfcc]];
+        yield 'both formats, no certificate verified' => [['x-ssl-client-verify' => 'NONE', 'x-forwarded-client-cert' => $xfcc]];
+        yield 'both formats, only a subject beside it' => [['x-client-dn' => 'CN=guest,O=Acme', 'x-forwarded-client-cert' => $xfcc]];
+        yield 'two forwarded headers' => [['x-forwarded-client-cert' => [$xfcc, 'Subject="CN=guest,O=Acme"']]];
+        yield 'two verifications' => [['x-ssl-client-verify' => ['SUCCESS', 'FAILED'], 'x-ssl-client-dn' => 'CN=billing,O=Acme']];
+        yield 'two subjects' => [['x-ssl-client-verify' => 'SUCCESS', 'x-ssl-client-dn' => ['CN=billing,O=Acme', 'CN=guest,O=Acme']]];
+        yield 'two subjects in one element' => [['x-forwarded-client-cert' => 'Subject="CN=guest,O=Acme";' . $xfcc]];
+    }
+
+    /**
+     * @param array<string, string|list<string>> $metadata
+     */
+    #[Test]
+    #[Group('fail-closed')]
+    #[DataProvider('ambiguousProxyMetadata')]
+    public function ambiguousProxyMetadataRefusesTheCall(array $metadata): void
+    {
+        $config = TlsConfiguration::optionalClient('/c.pem', '/k.pem', '/ca.pem')->withTrustedProxies([self::PROXY]);
+
+        $response = $this->call($config, new GrpcRequest('a.B', 'C', metadata: new Metadata($metadata), peer: self::PROXY));
+
+        self::assertSame(StatusCode::Unauthenticated, $response->status->code);
+        self::assertSame('Forwarded client certificate is malformed or ambiguous', $response->status->message);
         self::assertSame([], $this->handled);
     }
 

@@ -1,7 +1,7 @@
 # SPEC-001 — kariricode/grpc Architecture
 
 **Version:** 6.1.0 · **Spec:** KaririCode 4.11.0 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 1
-**Date:** 2026-12-18 (first written 2026-03-03)
+**Date:** 2026-12-28 (first written 2026-03-03)
 
 ## 1. Scope
 
@@ -11,7 +11,7 @@ that maps every outcome to a gRPC status and enforces deadlines, the wire
 rules a transport needs (length-prefixed messages, grpc-timeout,
 grpc-message, metadata), client-certificate trust, and the bridge to
 kariricode/router. It does not implement HTTP/2, TLS or compression, and it
-does not serve streaming calls in 4.0; a transport (an HTTP/2 server) carries
+does not serve streaming calls; a transport (an HTTP/2 server) carries
 the calls and uses these types.
 
 Dependencies: `kariricode/contract` ^2.14.1 (the field errors of a
@@ -136,8 +136,8 @@ NAN, a Configuration failure of the code that built the message, which
 `MutualTlsInterceptor` takes the certificate from the transport's
 `PEER_CERTIFICATE` attribute, or from a trusted proxy's metadata (Envoy
 x-forwarded-client-cert with one element, or x-ssl-client-* with
-x-ssl-client-verify: SUCCESS); for any other request it removes that
-metadata. It refuses an expired or not-yet-valid certificate and an unpinned
+x-ssl-client-verify: SUCCESS; both formats at once, or two values of one
+key, refuse the call); for any other request it removes that metadata. It refuses an expired or not-yet-valid certificate and an unpinned
 one when pins are set (UNAUTHENTICATED), a DN outside the allowed list
 (PERMISSION_DENIED), and a missing certificate when one is required
 (UNAUTHENTICATED). Handlers read the accepted certificate from

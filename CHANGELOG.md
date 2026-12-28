@@ -8,6 +8,15 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [6.1.0] — 2026-12-28
 
+### Security
+
+- `MutualTlsInterceptor` refuses a call from a trusted proxy whose metadata does
+  not say clearly which client certificate was verified: two values of one of
+  the keys it reads, `x-forwarded-client-cert` together with an `x-ssl-client-*`
+  or `x-client-*` key, or two subjects, hashes or certificates in one element.
+  The answer is `UNAUTHENTICATED`. Let your proxy write one of the two formats
+  and remove the keys of the other (README, *Client certificates*).
+
 ### Changed
 
 - **`kariricode/exception` ^3.0 is required.** 2.x is no longer accepted, because its support ends.
@@ -16,9 +25,10 @@ follows [Semantic Versioning](https://semver.org/).
   `kariricode/exception` may have to change: 3.0 replaces the last two by six classes, and every one is
   built by a named constructor. See its
   [upgrade guide](https://github.com/KaririCode-PHP/exception/blob/main/UPGRADE.md#upgrading-from-2x-to-30).
-- Migrate to KaririCode DevKit 1.15.0 and its first-party
-  cognitive-complexity rule (Specification 4.10.1, E-099). Preserve the
-  existing ceiling of 15 and all other locked tool packages.
+  Composer installs `kariricode/http` 6.3 and `kariricode/router` 6.0.3 or later with it, the first
+  versions for Exception 3.
+- The checks of this repository run on KaririCode DevKit 1.15.0, which also limits the cognitive
+  complexity of a method to 15. Applications are not affected.
 - The tests that expect a refusal are grouped as `fail-closed`, and
   `composer security` runs them.
 - The package declares KaririCode Specification 4.11.0 (`extra.kariricode.spec`), and its quality
@@ -27,6 +37,13 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Documentation
 
+- The README and SECURITY.md name each key that a trusted proxy must write or
+  remove, and say where the dates and the subject of a forwarded certificate
+  come from. A proxy that forwards no dates must refuse expired certificates
+  itself.
+- *Limits* says what happens to a call without a deadline and to one whose client
+  has gone away, and how to answer a JSON message without fields.
+- SECURITY.md says within how many days a confirmed vulnerability is corrected.
 - The README opens with what the library is for, its use cases and its
   feature families (Specification 4.11.0 §17.2, E-101).
 
