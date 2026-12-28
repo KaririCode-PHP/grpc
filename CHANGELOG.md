@@ -6,13 +6,24 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [6.1.0] — 2026-12-28
+
 ### Changed
 
-- Migrate to the admitted KaririCode DevKit 1.14.0 and its first-party
+- **`kariricode/exception` ^3.0 is required.** 2.x is no longer accepted, because its support ends.
+  Exception 3.0 changes no class, family, code or message of the exceptions of this package. Only code that
+  uses `InvalidCodeBlockException`, `InvalidErrorCodeTableException` or `InvalidFailureException` of
+  `kariricode/exception` may have to change: 3.0 replaces the last two by six classes, and every one is
+  built by a named constructor. See its
+  [upgrade guide](https://github.com/KaririCode-PHP/exception/blob/main/UPGRADE.md#upgrading-from-2x-to-30).
+- Migrate to KaririCode DevKit 1.15.0 and its first-party
   cognitive-complexity rule (Specification 4.10.1, E-099). Preserve the
   existing ceiling of 15 and all other locked tool packages.
 - The tests that expect a refusal are grouped as `fail-closed`, and
   `composer security` runs them.
+- The package declares KaririCode Specification 4.11.0 (`extra.kariricode.spec`), and its quality
+  record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md). CI runs the gates with
+  KaririCode DevKit 1.15.0, pinned by version and SHA-256.
 
 ### Documentation
 
@@ -249,5 +260,10 @@ published:
 - `Codec\ProtobufCodec` (see Fixed).
 - `require-dev`: the toolchain comes from `devkit.php`.
 
-[Unreleased]: https://github.com/KaririCode-PHP/grpc/compare/v4.0.0...HEAD
+[Unreleased]: https://github.com/KaririCode-PHP/grpc/compare/v6.1.0...HEAD
+[6.1.0]: https://github.com/KaririCode-PHP/grpc/compare/v6.0.1...v6.1.0
+[6.0.1]: https://github.com/KaririCode-PHP/grpc/compare/v6.0.0...v6.0.1
+[6.0.0]: https://github.com/KaririCode-PHP/grpc/compare/v5.0.0...v6.0.0
+[5.0.0]: https://github.com/KaririCode-PHP/grpc/compare/v4.1.0...v5.0.0
+[4.1.0]: https://github.com/KaririCode-PHP/grpc/compare/v4.0.0...v4.1.0
 [4.0.0]: https://github.com/KaririCode-PHP/grpc/releases/tag/v4.0.0

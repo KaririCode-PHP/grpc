@@ -1,6 +1,6 @@
 # SPEC-001 — kariricode/grpc Architecture
 
-**Version:** 6.0.0 · **Spec:** KaririCode 4.8.1 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 1
+**Version:** 6.1.0 · **Spec:** KaririCode 4.11.0 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 1
 **Date:** 2026-12-18 (first written 2026-03-03)
 
 ## 1. Scope
@@ -15,7 +15,7 @@ does not serve streaming calls in 4.0; a transport (an HTTP/2 server) carries
 the calls and uses these types.
 
 Dependencies: `kariricode/contract` ^2.14.1 (the field errors of a
-failure), `kariricode/exception` ^2.1 (family bases, code table, `Failure`),
+failure), `kariricode/exception` ^3.0 (family bases, code table, `Failure`),
 `kariricode/http` ^6.0.1 (TLS configuration and client certificates) and
 `kariricode/router` ^6.0.1, both imported only by `src/Integration`, and
 `psr/clock` ^1.0. ext-openssl is suggested for forwarded PEMs.
