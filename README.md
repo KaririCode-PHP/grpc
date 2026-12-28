@@ -111,8 +111,8 @@ the methods of a service with its flows; neither is required.
 - PHP ^8.4
 - `kariricode/contract`, `kariricode/exception`, `kariricode/http`,
   `kariricode/router` and `psr/clock`, which Composer installs
-- ext-openssl, optional: with it, a PEM forwarded by a proxy gives the
-  certificate's validity dates
+- ext-openssl, optional: with it, the PEM that Envoy forwards in
+  `x-forwarded-client-cert` gives the certificate's validity dates
 - to serve calls over the network, an HTTP/2 server that can send trailers
 
 ## Installation
@@ -249,7 +249,8 @@ a `FrameException` carries its status code in `$status`, and
 `Status::of(Failure::of($e))`, with `KaririCode\Exception\Failure`, gives the
 status of any other exception.
 When `$frame->compressed` is true, the transport decompresses the message
-with the algorithm `grpc-encoding` names.
+with the algorithm `grpc-encoding` names, under a size limit of its own: the
+limit of the framer counts the compressed bytes.
 
 ## Client certificates (mTLS)
 
@@ -269,9 +270,21 @@ $request->attribute(MutualTlsInterceptor::CLIENT_CERTIFICATE)?->commonName();
 
 The certificate counts only when the transport verified it (the
 `PEER_CERTIFICATE` attribute) or when a trusted proxy forwards it; from
-anyone else, the proxy metadata is removed. The validity period is checked
-when the dates are known: a proxy that forwards only the subject and the
-fingerprint must check it itself.
+anyone else, the proxy metadata is removed.
+
+- What a listed proxy neither writes nor removes is the client's own words. Have
+  it write or remove, on every request, `x-forwarded-client-cert`,
+  `x-ssl-client-verify`, `-dn`, `-issuer`, `-serial`, `-sha256`, `-fingerprint`,
+  `-cert`, `-notbefore` and `-notafter`, `x-client-dn` and `x-client-issuer-dn`,
+  whichever of the two formats it uses
+  ([ADR-005](docs/adr/ADR-005-client-certificate-trust.md)).
+- The validity period is checked when the dates are known: they come from the PEM
+  in `x-forwarded-client-cert`, or from `x-ssl-client-notbefore` and
+  `x-ssl-client-notafter`. A proxy that forwards none must refuse expired
+  certificates itself.
+- `withAllowedDns()` compares the whole subject as text. When Envoy forwards the
+  PEM, the subject is in the order of the certificate, such as
+  `O=Acme,CN=billing`; otherwise it is the text the proxy sent.
 
 ## Routing
 
@@ -290,7 +303,9 @@ $match = $routes->match($normalized->method, $normalized->uri);
 
 - Only unary calls are served: streaming calls are described (call types, descriptors, routing) but not served ([ADR-001](docs/adr/ADR-001-dispatch-and-interceptors.md)).
 - A deadline does not interrupt a running method: the handler checks it before and after. A method that runs long reads `$request->deadline` and stops itself ([ADR-001](docs/adr/ADR-001-dispatch-and-interceptors.md)).
+- A call without `grpc-timeout` has no deadline, and the package does not learn that a client cancelled or went away. The transport sets a default with `withDeadline()` before `handle()` and ends such calls; a deadline that an interceptor sets reaches the service, but the handler does not check it.
 - Messages are bytes: a handler decodes them with its generated protobuf classes. The only codec is JSON (application/grpc+json); there is no schema-less protobuf codec, because without a schema a decoder would have to guess ([ADR-002](docs/adr/ADR-002-message-model-and-codecs.md)).
+- `JsonCodec::encode([])` gives `[]`, because PHP has one empty array for lists and objects. For a message without fields, answer with the text `{}` ([ADR-002](docs/adr/ADR-002-message-model-and-codecs.md)).
 - There is no HTTP/2 server here: the package takes the request your server read and gives back the response to write.
 - Status details (field errors, retry delay) stay in `Status::$details`: writing them as `grpc-status-details-bin` needs protobuf and is the transport's step ([ADR-007](docs/adr/ADR-007-status-from-the-failure-model.md)).
 - The server reflection and health-checking services of gRPC are not included, and there is no gRPC client.
@@ -374,6 +389,12 @@ The 50 public types tagged `@api` are covered: within 6.x, a release does not re
 
 ## Upgrading
 
+### From 6.0
+
+6.1.0 requires kariricode/exception ^3.0; Composer installs kariricode/http 6.3
+and kariricode/router 6.0.3 or later with it. The [changelog](CHANGELOG.md#610--2026-12-28)
+says which code has to change.
+
 ### From 5.x
 
 6.0.0 gives each failure its own final class (ADR-008). The codes keep
@@ -410,7 +431,7 @@ version and SHA-256.
 composer install
 kcode init          # installs the pinned toolchain into .kcode/
 composer check      # style, PHPStan (max), Psalm (1), complexity, tests, mutation
-composer security   # composer audit (runtime and toolchain), secret scan
+composer security   # composer audit (runtime and toolchain), secret scan, fail-closed tests
 composer perf-cachegrind   # the grpc-unary lane against its baseline (Valgrind; ADR-009)
 ```
 
