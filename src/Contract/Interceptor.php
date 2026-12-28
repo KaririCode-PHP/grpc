@@ -8,7 +8,9 @@ use KaririCode\Grpc\Core\Message\GrpcRequest;
 use KaririCode\Grpc\Core\Message\GrpcResponse;
 
 /**
- * A step around every call: it can read or replace the request, answer
+ * A step around every call a service receives, such as authentication,
+ * logging or metrics; a call refused before that (a passed deadline, an
+ * unknown method) does not reach it. It can read or replace the request, answer
  * without calling $next (an authentication failure), or read or replace
  * the response. Handler\InterceptorPipeline runs the steps in order, the
  * first outermost.

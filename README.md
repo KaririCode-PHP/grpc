@@ -56,7 +56,7 @@ refused certificate and an exception all become a gRPC status.
 | You want to … | Use | See |
 |---|---|---|
 | answer unary calls, in protobuf or JSON | a service, the registry and the handler | [Usage](#usage) |
-| add authentication, logging or metrics to every call | an interceptor | [Interceptors](#interceptors) |
+| add authentication, logging or metrics to every call a service receives | an interceptor | [Interceptors](#interceptors) |
 | connect the services to your HTTP/2 server | the framer and the header readers | [In a transport](#in-a-transport) |
 | identify the calling service by its certificate | the mutual TLS interceptor, directly or behind Envoy or nginx | [Client certificates](#client-certificates-mtls) |
 | keep gRPC methods and HTTP routes in one route table | the kariricode/router bridge | [Routing](#routing) |
@@ -84,8 +84,8 @@ the methods of a service with its flows; neither is required.
   and one exception that ends a call with the status you choose. Other
   exceptions get the status of their kariricode/exception family, with field
   errors and retry delays as details ([Errors](#errors)).
-- **Interceptors.** Steps that run in order around every call; each may
-  change the request, answer in its place or change the response
+- **Interceptors.** Steps that run in order around every call a service
+  receives; each may change the request, answer in its place or change the response
   ([Interceptors](#interceptors)).
 - **Messages.** Raw bytes, for the classes `protoc` generates, or the JSON
   codec of `application/grpc+json`; the `Codec` interface takes another
@@ -177,9 +177,10 @@ echo $added->message, PHP_EOL;   // {"added":"A-1"}
 The message is the bytes the client sent; protobuf services decode them
 with the classes protoc generates. An unknown service or undeclared method
 gets UNIMPLEMENTED, a passed deadline DEADLINE_EXCEEDED, and an exception
-the status of its category (see [Errors](#errors)). A failure that is not the
-client's goes to `onError`, and its text never reaches the client; without
-`onError`, nothing records it. To end a call from deep inside, throw
+the status of its category (see [Errors](#errors)). An exception that is not the
+client's fault goes to `onError`, and its text never reaches the client; without
+`onError`, nothing records it. A `StatusException` is the service's own answer
+and is not reported, whatever its status. To end a call from deep inside, throw
 `StatusException::failed(Status::notFound('No such cart'))`.
 
 ## Interceptors
@@ -208,6 +209,12 @@ final class RequireApiKey implements Interceptor
 $pipeline = (new InterceptorPipeline())->with(new RequireApiKey($key));   // the first is the outermost
 $handler = new UnaryHandler($registry, $pipeline);
 ```
+
+A call that no service receives never reaches an interceptor: one whose
+deadline has passed, an unknown service, an undeclared method or a streaming
+method. Count those from the response of `UnaryHandler::handle()`. An
+exception of the service passes through the interceptors before it becomes a
+status, so one that measures calls uses `try` and `finally`.
 
 ## In a transport
 
@@ -282,10 +289,10 @@ $match = $routes->match($normalized->method, $normalized->uri);
 ## Limits
 
 - Only unary calls are served: streaming calls are described (call types, descriptors, routing) but not served ([ADR-001](docs/adr/ADR-001-dispatch-and-interceptors.md)).
-- A deadline does not interrupt a running method: the handler checks it before and after. A method that runs long reads `$request->deadline` and stops itself.
+- A deadline does not interrupt a running method: the handler checks it before and after. A method that runs long reads `$request->deadline` and stops itself ([ADR-001](docs/adr/ADR-001-dispatch-and-interceptors.md)).
 - Messages are bytes: a handler decodes them with its generated protobuf classes. The only codec is JSON (application/grpc+json); there is no schema-less protobuf codec, because without a schema a decoder would have to guess ([ADR-002](docs/adr/ADR-002-message-model-and-codecs.md)).
 - There is no HTTP/2 server here: the package takes the request your server read and gives back the response to write.
-- Status details (field errors, retry delay) stay in `Status::$details`: writing them as `grpc-status-details-bin` needs protobuf and is the transport's step.
+- Status details (field errors, retry delay) stay in `Status::$details`: writing them as `grpc-status-details-bin` needs protobuf and is the transport's step ([ADR-007](docs/adr/ADR-007-status-from-the-failure-model.md)).
 - The server reflection and health-checking services of gRPC are not included, and there is no gRPC client.
 - Client certificates are trusted only from the proxies you list; a client that reaches the server directly cannot claim one ([ADR-005](docs/adr/ADR-005-client-certificate-trust.md)).
 

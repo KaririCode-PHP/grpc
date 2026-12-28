@@ -24,6 +24,7 @@ use Psr\Clock\ClockInterface;
  * x-ssl-client-verify: SUCCESS. From anyone else that metadata is removed
  * before the call goes on, so a client cannot forge an identity. The
  * certificate must be within its validity period on the injected clock,
+ * when its dates are known,
  * its subject DN allowed, and its fingerprint pinned when pins are set (a
  * certificate without fingerprint is refused). Handlers read the accepted
  * certificate from the CLIENT_CERTIFICATE attribute.
@@ -32,7 +33,8 @@ use Psr\Clock\ClockInterface;
  * final readonly.
  *
  * Preconditions: the transport sets the peer address; the configuration
- * lists the proxies whose metadata may be believed. An XFCC header with
+ * lists the proxies whose metadata may be believed; a proxy that forwards
+ * no validity dates refuses expired certificates itself. An XFCC header with
  * more than one element is refused: which element names the client
  * depends on the proxies' settings.
  *

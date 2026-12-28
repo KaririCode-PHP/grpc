@@ -16,8 +16,8 @@ the calls and uses these types.
 
 Dependencies: `kariricode/contract` ^2.14.1 (the field errors of a
 failure), `kariricode/exception` ^2.1 (family bases, code table, `Failure`),
-`kariricode/http` ^5.0 (TLS configuration and client certificates) and
-`kariricode/router` ^5.0, both imported only by `src/Integration`, and
+`kariricode/http` ^6.0.1 (TLS configuration and client certificates) and
+`kariricode/router` ^6.0.1, both imported only by `src/Integration`, and
 `psr/clock` ^1.0. ext-openssl is suggested for forwarded PEMs.
 
 ## 2. Types
