@@ -30,7 +30,19 @@ use KaririCode\Exception\ValidationException;
  *
  * Example:
  *
- *     Timeout::deadline('5 seconds', $now);   // InvalidTimeoutException GRPC_1917
+ * ```php
+ * use KaririCode\Grpc\Core\Wire\Timeout;
+ * use KaririCode\Grpc\Exception\GrpcCode;
+ * use KaririCode\Grpc\Exception\InvalidTimeoutException;
+ *
+ * try {
+ *     Timeout::seconds('5 seconds');
+ * } catch (InvalidTimeoutException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused));
+ * assert($refused->errorCode === GrpcCode::InvalidTimeout);
+ * ```
  *
  * References: gRPC over HTTP/2 (doc/PROTOCOL-HTTP2.md) (Timeout); ADR-006;
  * KaririCode Specification 4.8.1 §8.4; ADR-003, ADR-008.

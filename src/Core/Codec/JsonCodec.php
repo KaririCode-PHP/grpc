@@ -29,9 +29,15 @@ use KaririCode\Grpc\Exception\UnencodableJsonException;
  *
  * Example:
  *
- *     $codec = new JsonCodec();
- *     $codec->decode('{"sku":"A-1","quantity":2}');   // ['sku' => 'A-1', 'quantity' => 2]
- *     $codec->encode(['total' => 42.0]);               // {"total":42.0}
+ * ```php
+ * use KaririCode\Grpc\Core\Codec\JsonCodec;
+ *
+ * $codec = new JsonCodec();
+ *
+ * assert($codec->decode('{"sku":"A-1","quantity":2}') === ['sku' => 'A-1', 'quantity' => 2]);
+ * assert($codec->decode('') === []);   // every field at its default
+ * assert($codec->encode(['total' => 42.0]) === '{"total":42.0}');
+ * ```
  *
  * References: RFC 8259; gRPC over HTTP/2 (Content-Type); ADR-002.
  *

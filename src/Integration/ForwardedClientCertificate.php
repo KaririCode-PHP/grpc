@@ -27,8 +27,15 @@ use KaririCode\Http\Core\Security\ClientCertificate;
  *
  * Example:
  *
- *     $elements = ForwardedClientCertificate::elements('Hash=1f2e…;Subject="CN=client-7,O=Acme"');
- *     $certificate = ForwardedClientCertificate::certificate($elements[0]);   // CN client-7
+ * ```php
+ * use KaririCode\Grpc\Integration\ForwardedClientCertificate;
+ *
+ * $elements = ForwardedClientCertificate::elements('Hash=1f2e3d;Subject="CN=client-7,O=Acme"');
+ * assert($elements !== null && count($elements) === 1);
+ *
+ * $certificate = ForwardedClientCertificate::certificate($elements[0]);
+ * assert($certificate->commonName() === 'client-7' && $certificate->fingerprint === '1f2e3d');
+ * ```
  *
  * References: Envoy, HTTP header manipulation (x-forwarded-client-cert);
  * RFC 4514 (DN strings); ADR-005.

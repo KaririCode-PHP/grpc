@@ -24,10 +24,29 @@ use KaririCode\Grpc\Core\Message\GrpcResponse;
  *
  * Example:
  *
- *     $pipeline = (new InterceptorPipeline())
- *         ->with(new MutualTlsInterceptor($tls))   // outermost
- *         ->with(new RequestLogger($logger));
- *     $response = $pipeline->process($request, $handler);
+ * ```php
+ * use KaririCode\Grpc\Contract\Interceptor;
+ * use KaririCode\Grpc\Core\Handler\InterceptorPipeline;
+ * use KaririCode\Grpc\Core\Message\GrpcRequest;
+ * use KaririCode\Grpc\Core\Message\GrpcResponse;
+ *
+ * $tag = static fn (string $name): Interceptor => new class ($name) implements Interceptor {
+ *     public function __construct(private string $name) {}
+ *     public function intercept(GrpcRequest $request, Closure $next): GrpcResponse
+ *     {
+ *         $response = $next($request);
+ *
+ *         return $response->withMessage($response->message . ' ' . $this->name);
+ *     }
+ * };
+ *
+ * $pipeline = (new InterceptorPipeline())->with($tag('outer'))->with($tag('inner'));
+ * $response = $pipeline->process(
+ *     GrpcRequest::fromPath('/shop.Cart/AddItem'),
+ *     static fn (): GrpcResponse => GrpcResponse::ok('handled'),
+ * );
+ * assert($response->message === 'handled inner outer');   // the first one sees the response last
+ * ```
  *
  * References: gRPC interceptors; ADR-001.
  *

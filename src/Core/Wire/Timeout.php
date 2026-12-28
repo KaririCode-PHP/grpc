@@ -24,8 +24,14 @@ use KaririCode\Grpc\Exception\InvalidTimeoutException;
  *
  * Example:
  *
- *     Timeout::seconds('250m');                           // 0.25
- *     $request = $request->withDeadline(Timeout::deadline('5S', $clock->now()));
+ * ```php
+ * use KaririCode\Grpc\Core\Wire\Timeout;
+ *
+ * assert(Timeout::seconds('250m') === 0.25);   // m is milliseconds, M minutes
+ *
+ * $received = new DateTimeImmutable('2026-03-01 12:00:00 UTC');
+ * assert(Timeout::deadline('2M', $received)->format('H:i:s') === '12:02:00');
+ * ```
  *
  * References: gRPC over HTTP/2 (Timeout, TimeoutValue, TimeoutUnit);
  * ADR-006.

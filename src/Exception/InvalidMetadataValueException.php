@@ -31,7 +31,20 @@ use KaririCode\Exception\ValidationException;
  *
  * Example:
  *
- *     new Metadata(['trace' => "a\r\nb"]);   // InvalidMetadataValueException GRPC_1912
+ * ```php
+ * use KaririCode\Grpc\Core\Message\Metadata;
+ * use KaririCode\Grpc\Exception\GrpcCode;
+ * use KaririCode\Grpc\Exception\InvalidMetadataValueException;
+ *
+ * try {
+ *     new Metadata(['trace' => "a\r\nb"]);
+ * } catch (InvalidMetadataValueException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused));
+ * assert($refused->errorCode === GrpcCode::InvalidMetadataValue);
+ * assert((new Metadata(['trace-bin' => "a\r\nb"]))->has('trace-bin'));
+ * ```
  *
  * References: gRPC over HTTP/2 (doc/PROTOCOL-HTTP2.md); ADR-006;
  * KaririCode Specification 4.8.1 §8.4; ADR-003, ADR-008.

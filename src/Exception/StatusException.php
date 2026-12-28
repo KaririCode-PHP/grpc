@@ -32,7 +32,22 @@ use KaririCode\Grpc\Core\Message\Status;
  *
  * Example:
  *
- *     $user = $users->find($id) ?? throw StatusException::failed(Status::notFound('No such user'));
+ * ```php
+ * use KaririCode\Grpc\Core\Message\Status;
+ * use KaririCode\Grpc\Enum\StatusCode;
+ * use KaririCode\Grpc\Exception\StatusException;
+ *
+ * $users = [1 => 'Ana'];
+ *
+ * try {
+ *     $user = $users[7] ?? throw StatusException::failed(Status::notFound('No such user'));
+ * } catch (StatusException $e) {
+ *     $refused = $e;   // UnaryHandler does this and answers with the status
+ * }
+ * assert(isset($refused));
+ * assert($refused->status->code === StatusCode::NotFound);
+ * assert($refused->status->message === 'No such user');
+ * ```
  *
  * References: gRPC status codes; ADR-001; KaririCode Specification 4.8.1
  * §8.4; ADR-003, ADR-008.

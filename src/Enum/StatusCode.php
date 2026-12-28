@@ -23,8 +23,14 @@ namespace KaririCode\Grpc\Enum;
  *
  * Example:
  *
- *     $code = StatusCode::tryFrom((int) $trailer) ?? StatusCode::Unknown;
- *     $code->httpStatusCode();   // 404 for NotFound
+ * ```php
+ * use KaririCode\Grpc\Enum\StatusCode;
+ *
+ * $code = StatusCode::tryFrom((int) '5') ?? StatusCode::Unknown;   // the grpc-status trailer
+ *
+ * assert($code === StatusCode::NotFound);
+ * assert($code->httpStatusCode() === 404);
+ * ```
  *
  * References: gRPC status codes (doc/statuscodes.md); google/rpc/code.proto;
  * ADR-001.

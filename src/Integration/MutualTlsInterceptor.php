@@ -42,10 +42,32 @@ use Psr\Clock\ClockInterface;
  *
  * Example:
  *
- *     $tls = TlsConfiguration::mutual($cert, $key, $ca)->withTrustedProxies(['10.0.0.0/8'])->withAllowedDns(['CN=billing,O=Acme']);
- *     $pipeline = (new InterceptorPipeline())->with(new MutualTlsInterceptor($tls));
- *     // in a handler:
- *     $request->attribute(MutualTlsInterceptor::CLIENT_CERTIFICATE)?->commonName();
+ * ```php
+ * use KaririCode\Grpc\Core\Handler\InterceptorPipeline;
+ * use KaririCode\Grpc\Core\Message\GrpcRequest;
+ * use KaririCode\Grpc\Core\Message\GrpcResponse;
+ * use KaririCode\Grpc\Core\Message\Metadata;
+ * use KaririCode\Grpc\Enum\StatusCode;
+ * use KaririCode\Grpc\Integration\MutualTlsInterceptor;
+ * use KaririCode\Http\Core\Security\TlsConfiguration;
+ *
+ * $tls = TlsConfiguration::mutual('server.crt', 'server.key', 'ca.crt')
+ *     ->withTrustedProxies(['10.0.0.0/8'])
+ *     ->withAllowedDns(['CN=billing,O=Acme']);
+ * $pipeline = (new InterceptorPipeline())->with(new MutualTlsInterceptor($tls));
+ *
+ * $forwarded = new Metadata(['x-forwarded-client-cert' => 'Hash=1f2e;Subject="CN=billing,O=Acme"']);
+ * $request = GrpcRequest::fromPath('/shop.Cart/AddItem', metadata: $forwarded);
+ * $whoAmI = static fn (GrpcRequest $r): GrpcResponse => GrpcResponse::ok(
+ *     $r->attribute(MutualTlsInterceptor::CLIENT_CERTIFICATE)?->commonName() ?? '',
+ * );
+ *
+ * assert($pipeline->process($request->withPeer('10.0.0.7'), $whoAmI)->message === 'billing');
+ *
+ * // The same header from an address that is not a trusted proxy counts for nothing.
+ * $direct = $pipeline->process($request->withPeer('203.0.113.9'), $whoAmI);
+ * assert($direct->status->code === StatusCode::Unauthenticated);
+ * ```
  *
  * References: kariricode/http ClientCertificateMiddleware and its decision
  * record 007 (client-certificate trust);

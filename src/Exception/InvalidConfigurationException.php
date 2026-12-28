@@ -30,7 +30,19 @@ namespace KaririCode\Grpc\Exception;
  *
  * Example:
  *
- *     try { $registry->register($cart); } catch (InvalidConfigurationException $e) { exit(78); }
+ * ```php
+ * use KaririCode\Grpc\Core\Wire\MessageFramer;
+ * use KaririCode\Grpc\Exception\GrpcCode;
+ * use KaririCode\Grpc\Exception\InvalidConfigurationException;
+ *
+ * try {
+ *     new MessageFramer(maxMessageSize: 0);
+ * } catch (InvalidConfigurationException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused));
+ * assert($refused->errorCode === GrpcCode::NonPositiveLimit);
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4; ADR-003, ADR-008.
  *

@@ -27,11 +27,18 @@ use Throwable;
  *
  * Example:
  *
- *     try {
- *         $response = $handler->handle(GrpcRequest::fromPath($path, $body, $metadata));
- *     } catch (GrpcException $e) {
- *         $logger->warning($e->getMessage(), ['code' => $e->errorCode->value]);   // "[GRPC_1915] A gRPC :path is ..."
- *     }
+ * ```php
+ * use KaririCode\Grpc\Core\Message\GrpcRequest;
+ * use KaririCode\Grpc\Exception\GrpcException;
+ *
+ * try {
+ *     GrpcRequest::fromPath('/shop.Cart');
+ * } catch (GrpcException $e) {
+ *     $logged = $e->getMessage();
+ *     $code = $e->errorCode->value;
+ * }
+ * assert(isset($logged, $code) && $code === 1915 && str_starts_with($logged, '[GRPC_1915]'));
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4; ADR-003, ADR-008.
  *

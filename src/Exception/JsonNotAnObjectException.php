@@ -30,7 +30,19 @@ use KaririCode\Exception\ValidationException;
  *
  * Example:
  *
- *     (new JsonCodec())->decode('[1, 2]');   // JsonNotAnObjectException GRPC_1919
+ * ```php
+ * use KaririCode\Grpc\Core\Codec\JsonCodec;
+ * use KaririCode\Grpc\Exception\GrpcCode;
+ * use KaririCode\Grpc\Exception\JsonNotAnObjectException;
+ *
+ * try {
+ *     (new JsonCodec())->decode('[1, 2]');
+ * } catch (JsonNotAnObjectException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused));
+ * assert($refused->errorCode === GrpcCode::JsonNotAnObject);
+ * ```
  *
  * References: RFC 8259; ADR-002; KaririCode Specification 4.8.1 §8.4;
  * ADR-003, ADR-008.

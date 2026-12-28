@@ -31,7 +31,20 @@ use KaririCode\Exception\ConfigurationException;
  *
  * Example:
  *
- *     $request->withPeer('10.0.0.7:51234');   // with a port: InvalidPeerException GRPC_1916
+ * ```php
+ * use KaririCode\Grpc\Core\Message\GrpcRequest;
+ * use KaririCode\Grpc\Exception\GrpcCode;
+ * use KaririCode\Grpc\Exception\InvalidPeerException;
+ *
+ * $request = GrpcRequest::fromPath('/shop.Cart/AddItem');
+ * try {
+ *     $request->withPeer('10.0.0.7:51234');   // the address comes without the port
+ * } catch (InvalidPeerException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused));
+ * assert($refused->errorCode === GrpcCode::InvalidPeer);
+ * ```
  *
  * References: ADR-005; KaririCode Specification 4.8.1 §8.4; ADR-003,
  * ADR-008.

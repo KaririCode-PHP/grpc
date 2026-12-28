@@ -30,12 +30,22 @@ use KaririCode\Exception\ErrorCode;
  *
  * Example:
  *
- *     try {
- *         $result = $framer->parse($buffer);
- *     } catch (FrameException $e) {
- *         $e->errorCode;   // GrpcCode::MessageTooLarge (1930)
- *         $e->status;      // StatusCode::ResourceExhausted, for the client
- *     }
+ * ```php
+ * use KaririCode\Grpc\Core\Wire\MessageFramer;
+ * use KaririCode\Grpc\Enum\StatusCode;
+ * use KaririCode\Grpc\Exception\FrameException;
+ * use KaririCode\Grpc\Exception\GrpcCode;
+ *
+ * try {
+ *     (new MessageFramer())->parse("\x02\x00\x00\x00\x00");
+ * } catch (FrameException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused));
+ * assert($refused->errorCode === GrpcCode::InvalidCompressedFlag);   // what broke in the server
+ * assert($refused->status === StatusCode::Internal);                 // what the client gets
+ * assert(GrpcCode::prefix() === 'GRPC');
+ * ```
  *
  * References: KaririCode Spec V4.3.3 §8.4; kariricode/exception ErrorCode
  * and CODE-BLOCKS.md; ADR-003.

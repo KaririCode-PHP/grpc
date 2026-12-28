@@ -27,15 +27,28 @@ use KaririCode\Grpc\Core\Message\GrpcResponse;
  *
  * Example:
  *
- *     final class RequireApiKey implements Interceptor
+ * ```php
+ * use KaririCode\Grpc\Contract\Interceptor;
+ * use KaririCode\Grpc\Core\Message\GrpcRequest;
+ * use KaririCode\Grpc\Core\Message\GrpcResponse;
+ * use KaririCode\Grpc\Core\Message\Status;
+ * use KaririCode\Grpc\Enum\StatusCode;
+ *
+ * $requireApiKey = new class implements Interceptor {
+ *     public function intercept(GrpcRequest $request, Closure $next): GrpcResponse
  *     {
- *         public function intercept(GrpcRequest $request, \Closure $next): GrpcResponse
- *         {
- *             return $request->metadata->get('x-api-key') === $this->key
- *                 ? $next($request)
- *                 : GrpcResponse::error(Status::unauthenticated());
- *         }
+ *         return $request->metadata->get('x-api-key') === 'k-123'
+ *             ? $next($request)
+ *             : GrpcResponse::error(Status::unauthenticated());
  *     }
+ * };
+ *
+ * $response = $requireApiKey->intercept(
+ *     GrpcRequest::fromPath('/shop.Cart/AddItem'),
+ *     static fn (GrpcRequest $r): GrpcResponse => GrpcResponse::ok(),
+ * );
+ * assert($response->status->code === StatusCode::Unauthenticated);
+ * ```
  *
  * References: gRPC interceptors (grpc-go, grpc-java); ADR-001.
  *

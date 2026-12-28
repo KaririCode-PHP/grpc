@@ -21,7 +21,15 @@ use Psr\Clock\ClockInterface;
  *
  * Example:
  *
- *     $deadline = Timeout::deadline('5S', (new SystemClock())->now());
+ * ```php
+ * use KaririCode\Grpc\Core\Server\SystemClock;
+ * use KaririCode\Grpc\Core\Wire\Timeout;
+ *
+ * $now = (new SystemClock())->now();
+ *
+ * assert($now->getOffset() === 0);   // UTC
+ * assert(Timeout::deadline('5S', $now)->getTimestamp() === $now->getTimestamp() + 5);
+ * ```
  *
  * References: PSR-20 (Clock); ADR-001.
  *

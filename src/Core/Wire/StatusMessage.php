@@ -23,8 +23,12 @@ namespace KaririCode\Grpc\Core\Wire;
  *
  * Example:
  *
- *     StatusMessage::encode("Preço inválido\n");   // "Pre%C3%A7o inv%C3%A1lido%0A"
- *     StatusMessage::decode('50%25 done');         // "50% done"
+ * ```php
+ * use KaririCode\Grpc\Core\Wire\StatusMessage;
+ *
+ * assert(StatusMessage::encode("Preço inválido\n") === 'Pre%C3%A7o inv%C3%A1lido%0A');
+ * assert(StatusMessage::decode('50%25 done') === '50% done');
+ * ```
  *
  * References: gRPC over HTTP/2 (Status-Message, Percent-Encoded); ADR-006.
  *

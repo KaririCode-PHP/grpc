@@ -35,7 +35,19 @@ namespace KaririCode\Grpc\Exception;
  *
  * Example:
  *
- *     try { $request = GrpcRequest::fromPath($headers[':path'], $message, new Metadata($custom)); } catch (InvalidMessageException $e) { $status = Status::invalidArgument(); }
+ * ```php
+ * use KaririCode\Grpc\Core\Message\Metadata;
+ * use KaririCode\Grpc\Exception\GrpcCode;
+ * use KaririCode\Grpc\Exception\InvalidMessageException;
+ *
+ * try {
+ *     new Metadata(['grpc-status' => '0']);
+ * } catch (InvalidMessageException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused));
+ * assert($refused->errorCode === GrpcCode::ReservedMetadataKey);
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4; ADR-003, ADR-008.
  *

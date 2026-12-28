@@ -30,7 +30,19 @@ use KaririCode\Exception\ValidationException;
  *
  * Example:
  *
- *     (new JsonCodec())->decode('{"sku":');   // MalformedJsonException GRPC_1918
+ * ```php
+ * use KaririCode\Grpc\Core\Codec\JsonCodec;
+ * use KaririCode\Grpc\Exception\GrpcCode;
+ * use KaririCode\Grpc\Exception\MalformedJsonException;
+ *
+ * try {
+ *     (new JsonCodec())->decode('{"sku":');
+ * } catch (MalformedJsonException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused));
+ * assert($refused->errorCode === GrpcCode::MalformedJson);
+ * ```
  *
  * References: RFC 8259; ADR-002; KaririCode Specification 4.8.1 §8.4;
  * ADR-003, ADR-008.

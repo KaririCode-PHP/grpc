@@ -27,9 +27,20 @@ use KaririCode\Router\Core\NormalizedRequest;
  *
  * Example:
  *
- *     $routes->route([CallType::Unary->routerMethod()], '/shop.Cart/AddItem', AddItem::class);
- *     $normalized = (new GrpcNormalizer())->normalize($request);
- *     $match = $routes->match($normalized->method, $normalized->uri);
+ * ```php
+ * use KaririCode\Grpc\Core\Message\GrpcRequest;
+ * use KaririCode\Grpc\Enum\CallType;
+ * use KaririCode\Grpc\Integration\GrpcNormalizer;
+ * use KaririCode\Router\Core\RouteRegistry;
+ *
+ * $routes = new RouteRegistry();
+ * $routes->route([CallType::Unary->routerMethod()], '/shop.Cart/AddItem', 'AddItem');
+ *
+ * $normalized = (new GrpcNormalizer())->normalize(GrpcRequest::fromPath('/shop.Cart/AddItem'));
+ * $match = $routes->match($normalized->method, $normalized->uri);
+ *
+ * assert($match->handler() === 'AddItem');
+ * ```
  *
  * References: kariricode/router RequestNormalizer and NormalizedRequest
  * (its ADR-002); gRPC over HTTP/2 (Path); ADR-001.

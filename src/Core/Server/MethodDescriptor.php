@@ -26,8 +26,15 @@ use KaririCode\Grpc\Exception\InvalidDescriptorServiceException;
  *
  * Example:
  *
- *     new MethodDescriptor('shop.Cart', 'AddItem');                          // "/shop.Cart/AddItem"
- *     new MethodDescriptor('shop.Cart', 'Watch', CallType::ServerStreaming);
+ * ```php
+ * use KaririCode\Grpc\Core\Server\MethodDescriptor;
+ * use KaririCode\Grpc\Enum\CallType;
+ *
+ * $watch = new MethodDescriptor('shop.Cart', 'Watch', CallType::ServerStreaming);
+ *
+ * assert($watch->fullPath === '/shop.Cart/Watch');
+ * assert($watch->routerMethod() === 'SERVER_STREAM');
+ * ```
  *
  * References: Protocol Buffers language guide (services); gRPC over HTTP/2
  * (Path); ADR-001.

@@ -30,7 +30,20 @@ use KaririCode\Grpc\Enum\StatusCode;
  *
  * Example:
  *
- *     try { $result = $framer->parse($body); } catch (FrameException $e) { $response = GrpcResponse::error(new Status($e->status, 'Message rejected')); }
+ * ```php
+ * use KaririCode\Grpc\Core\Message\GrpcResponse;
+ * use KaririCode\Grpc\Core\Message\Status;
+ * use KaririCode\Grpc\Core\Wire\MessageFramer;
+ * use KaririCode\Grpc\Enum\StatusCode;
+ * use KaririCode\Grpc\Exception\FrameException;
+ *
+ * try {
+ *     (new MessageFramer(maxMessageSize: 16))->parse("\x00\x00\x00\x01\x00");   // announces 256 bytes
+ * } catch (FrameException $e) {
+ *     $response = GrpcResponse::error(new Status($e->status, 'Message rejected'));
+ * }
+ * assert(isset($response) && $response->status->code === StatusCode::ResourceExhausted);
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4; ADR-003, ADR-008.
  *

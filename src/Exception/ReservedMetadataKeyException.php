@@ -30,7 +30,19 @@ use KaririCode\Exception\ValidationException;
  *
  * Example:
  *
- *     new Metadata(['grpc-status' => '0']);   // ReservedMetadataKeyException GRPC_1911
+ * ```php
+ * use KaririCode\Grpc\Core\Message\Metadata;
+ * use KaririCode\Grpc\Exception\GrpcCode;
+ * use KaririCode\Grpc\Exception\ReservedMetadataKeyException;
+ *
+ * try {
+ *     new Metadata(['grpc-status' => '0']);
+ * } catch (ReservedMetadataKeyException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused));
+ * assert($refused->errorCode === GrpcCode::ReservedMetadataKey);
+ * ```
  *
  * References: gRPC over HTTP/2 (doc/PROTOCOL-HTTP2.md); ADR-006;
  * KaririCode Specification 4.8.1 §8.4; ADR-003, ADR-008.

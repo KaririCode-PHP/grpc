@@ -31,7 +31,18 @@ use KaririCode\Exception\ConfigurationException;
  *
  * Example:
  *
- *     new MethodDescriptor('shop/Cart', 'AddItem');   // InvalidDescriptorServiceException GRPC_1941
+ * ```php
+ * use KaririCode\Grpc\Core\Server\MethodDescriptor;
+ * use KaririCode\Grpc\Exception\InvalidDescriptorServiceException;
+ *
+ * try {
+ *     new MethodDescriptor('shop/Cart', 'AddItem');
+ * } catch (InvalidDescriptorServiceException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused));
+ * assert($refused->service === 'shop/Cart');
+ * ```
  *
  * References: ADR-001; KaririCode Specification 4.8.1 §8.4; ADR-003,
  * ADR-008.

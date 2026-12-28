@@ -30,9 +30,15 @@ use KaririCode\Grpc\Exception\ReservedMetadataKeyException;
  *
  * Example:
  *
- *     $metadata = new Metadata(['x-request-id' => 'r-42', 'trace-bin' => random_bytes(16)]);
- *     $metadata->get('X-Request-Id');               // "r-42"
- *     $metadata->withAddedValue('tag', 'b')->getAll('tag');
+ * ```php
+ * use KaririCode\Grpc\Core\Message\Metadata;
+ *
+ * $metadata = new Metadata(['x-request-id' => 'r-42', 'tag' => 'a']);
+ *
+ * assert($metadata->get('X-Request-Id') === 'r-42');
+ * assert($metadata->withAddedValue('tag', 'b')->getAll('tag') === ['a', 'b']);
+ * assert($metadata->getAll('tag') === ['a']);   // immutable
+ * ```
  *
  * References: gRPC over HTTP/2 (Custom-Metadata, Binary-Header); RFC 9113
  * §8.2.1 (field validity); ADR-006.

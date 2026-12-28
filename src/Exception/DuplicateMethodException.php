@@ -29,7 +29,35 @@ use KaririCode\Exception\ConfigurationException;
  *
  * Example:
  *
- *     $registry->register($cart, $addItem, $addItem);   // DuplicateMethodException GRPC_1944
+ * ```php
+ * use KaririCode\Grpc\Contract\ServiceHandler;
+ * use KaririCode\Grpc\Core\Message\GrpcRequest;
+ * use KaririCode\Grpc\Core\Message\GrpcResponse;
+ * use KaririCode\Grpc\Core\Server\MethodDescriptor;
+ * use KaririCode\Grpc\Core\Server\ServiceRegistry;
+ * use KaririCode\Grpc\Exception\DuplicateMethodException;
+ *
+ * $cart = new class implements ServiceHandler {
+ *     public function serviceName(): string
+ *     {
+ *         return 'shop.Cart';
+ *     }
+ *     public function handle(string $method, GrpcRequest $request): GrpcResponse
+ *     {
+ *         return GrpcResponse::ok('{"items":2}');
+ *     }
+ * };
+ * $registry = new ServiceRegistry();
+ * $addItem = new MethodDescriptor('shop.Cart', 'AddItem');
+ *
+ * try {
+ *     $registry->register($cart, $addItem, $addItem);
+ * } catch (DuplicateMethodException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused));
+ * assert($refused->path === '/shop.Cart/AddItem');
+ * ```
  *
  * References: ADR-001; KaririCode Specification 4.8.1 §8.4; ADR-003,
  * ADR-008.

@@ -23,8 +23,16 @@ use KaririCode\Grpc\Enum\StatusCode;
  *
  * Example:
  *
- *     return GrpcResponse::ok((new JsonCodec())->encode(['total' => 42]));
- *     return GrpcResponse::error(Status::invalidArgument('quantity must be positive'));
+ * ```php
+ * use KaririCode\Grpc\Core\Message\GrpcResponse;
+ * use KaririCode\Grpc\Core\Message\Status;
+ *
+ * $ok = GrpcResponse::ok('{"total":42}');
+ * $failed = GrpcResponse::error(Status::invalidArgument('quantity must be positive'));
+ *
+ * assert($ok->isOk() && !$failed->isOk());
+ * assert($failed->message === '' && $failed->status->message === 'quantity must be positive');
+ * ```
  *
  * References: gRPC over HTTP/2 (Responses, Trailers-Only); ADR-002.
  *

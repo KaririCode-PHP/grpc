@@ -31,7 +31,19 @@ use KaririCode\Grpc\Enum\StatusCode;
  *
  * Example:
  *
- *     $framer->parse($body);   // a 5 MiB message, a 4 MiB limit: MessageTooLargeException GRPC_1930
+ * ```php
+ * use KaririCode\Grpc\Core\Wire\MessageFramer;
+ * use KaririCode\Grpc\Enum\StatusCode;
+ * use KaririCode\Grpc\Exception\MessageTooLargeException;
+ *
+ * try {
+ *     (new MessageFramer())->parse("\x00\x00\x50\x00\x00");   // a 5 MiB prefix, 4 MiB limit
+ * } catch (MessageTooLargeException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused));
+ * assert($refused->status === StatusCode::ResourceExhausted);
+ * ```
  *
  * References: gRPC over HTTP/2 (doc/PROTOCOL-HTTP2.md)
  * (Length-Prefixed-Message); ADR-006; KaririCode Specification 4.8.1 §8.4;

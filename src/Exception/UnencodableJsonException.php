@@ -32,7 +32,19 @@ use KaririCode\Exception\ConfigurationException;
  *
  * Example:
  *
- *     (new JsonCodec())->encode(['ratio' => NAN]);   // UnencodableJsonException GRPC_1920
+ * ```php
+ * use KaririCode\Grpc\Core\Codec\JsonCodec;
+ * use KaririCode\Grpc\Exception\GrpcCode;
+ * use KaririCode\Grpc\Exception\UnencodableJsonException;
+ *
+ * try {
+ *     (new JsonCodec())->encode(['ratio' => NAN]);
+ * } catch (UnencodableJsonException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused));
+ * assert($refused->errorCode === GrpcCode::UnencodableJson);
+ * ```
  *
  * References: RFC 8259; ADR-002; KaririCode Specification 4.8.1 §8.4;
  * ADR-003, ADR-008.
