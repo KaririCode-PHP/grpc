@@ -15,6 +15,7 @@ use KaririCode\Grpc\Exception\InvalidConfigurationException;
 use KaririCode\Grpc\Exception\InvalidMessageException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -76,6 +77,7 @@ final class WireTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function theLimitIsCheckedFromThePrefix(): void
     {
         $framer = new MessageFramer(maxMessageSize: 10);
@@ -106,6 +108,7 @@ final class WireTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function theCompressedFlagIsZeroOrOne(): void
     {
         foreach (["\x02\x00\x00\x00\x00", "\xFF\x00\x00\x00\x00"] as $prefix) {
@@ -185,6 +188,7 @@ final class WireTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('invalidTimeouts')]
     public function aTimeoutOutsideTheGrammarIsRefused(string $value): void
     {

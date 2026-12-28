@@ -11,6 +11,8 @@ follows [Semantic Versioning](https://semver.org/).
 - Migrate to the admitted KaririCode DevKit 1.14.0 and its first-party
   cognitive-complexity rule (Specification 4.10.1, E-099). Preserve the
   existing ceiling of 15 and all other locked tool packages.
+- The tests that expect a refusal are grouped as `fail-closed`, and
+  `composer security` runs them.
 
 ### Documentation
 

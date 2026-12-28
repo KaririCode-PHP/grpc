@@ -19,6 +19,7 @@ use KaririCode\Grpc\Tests\Support\CallbackService;
 use KaririCode\Grpc\Tests\Support\FixedClock;
 use KaririCode\Grpc\Tests\Support\SteppingClock;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -41,6 +42,7 @@ final class UnaryHandlerTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function anUnknownServiceIsUnimplemented(): void
     {
         $response = $this->handler(new CallbackService('shop.Cart'))->handle(new GrpcRequest('shop.Orders', 'List'));
@@ -50,6 +52,7 @@ final class UnaryHandlerTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aDescribedServiceNeverSeesAnUnknownMethod(): void
     {
         $service = new CallbackService('shop.Cart');
@@ -76,6 +79,7 @@ final class UnaryHandlerTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function streamingMethodsAreNotServedHere(): void
     {
         $service = new CallbackService('shop.Cart');
@@ -89,6 +93,7 @@ final class UnaryHandlerTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aCallPastItsDeadlineIsNotStarted(): void
     {
         $service = new CallbackService('shop.Cart');
@@ -101,6 +106,7 @@ final class UnaryHandlerTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aCallThatOutlivesItsDeadlineEndsWithDeadlineExceeded(): void
     {
         $service = new CallbackService('shop.Cart');
@@ -124,6 +130,7 @@ final class UnaryHandlerTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aStatusExceptionBecomesItsStatus(): void
     {
         $status = Status::notFound('No such cart');
@@ -135,6 +142,7 @@ final class UnaryHandlerTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function anyOtherExceptionIsReportedAndBecomesAFixedInternalError(): void
     {
         /** @var \ArrayObject<int, array{\Throwable, GrpcRequest}> $reports */
@@ -151,6 +159,20 @@ final class UnaryHandlerTest extends TestCase
         self::assertSame(StatusCode::Internal, $response->status->code);
         self::assertSame('The server could not complete the request.', $response->status->message, 'no exception text reaches the client');
         self::assertSame([[$failure, $request]], $reports->getArrayCopy());
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function anInterceptorThatFailsNeverLetsTheCallReachTheService(): void
+    {
+        $service = new CallbackService('shop.Cart');
+        $broken = (new InterceptorPipeline())->with(new CallbackInterceptor(static fn(): GrpcResponse => throw new \RuntimeException('the certificate store is down')));
+
+        $response = $this->handler($service, pipeline: $broken)->handle(new GrpcRequest('shop.Cart', 'Get'));
+
+        self::assertSame(StatusCode::Internal, $response->status->code);
+        self::assertSame('The server could not complete the request.', $response->status->message);
+        self::assertSame([], $service->calls);
     }
 
     #[Test]
@@ -173,6 +195,7 @@ final class UnaryHandlerTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aFailingReporterStillAnswersInternal(): void
     {
         $service = new CallbackService('shop.Cart', ['Get' => static fn(): GrpcResponse => throw new \RuntimeException('boom')]);

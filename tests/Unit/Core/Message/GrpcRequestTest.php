@@ -11,6 +11,7 @@ use KaririCode\Grpc\Exception\GrpcCode;
 use KaririCode\Grpc\Exception\InvalidMessageException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -59,6 +60,7 @@ final class GrpcRequestTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('invalidPaths')]
     public function aPathOutsideTheGrammarIsRefused(string $path): void
     {
@@ -89,6 +91,7 @@ final class GrpcRequestTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('invalidNames')]
     public function namesAndPeerAreChecked(string $service, string $method, string $peer, GrpcCode $code): void
     {

@@ -12,6 +12,7 @@ use KaririCode\Grpc\Exception\InvalidMetadataValueException;
 use KaririCode\Grpc\Exception\ReservedMetadataKeyException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -92,6 +93,7 @@ final class MetadataTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('invalidKeys')]
     public function keysOutsideTheGrammarAreRefused(string $key): void
     {
@@ -99,6 +101,7 @@ final class MetadataTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function grpcKeysBelongToTheProtocol(): void
     {
         foreach (['grpc-status', 'GRPC-Message', 'grpc-timeout'] as $key) {
@@ -122,6 +125,7 @@ final class MetadataTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('invalidAsciiValues')]
     public function asciiValuesHoldPrintableAsciiOnly(string $value): void
     {

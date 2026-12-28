@@ -12,6 +12,7 @@ use KaririCode\Grpc\Exception\GrpcCode;
 use KaririCode\Grpc\Exception\InvalidConfigurationException;
 use KaririCode\Grpc\Tests\Support\CallbackService;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -33,6 +34,7 @@ final class ServerTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aDescriptorWithAMalformedNameIsRefused(): void
     {
         self::assertRefused(GrpcCode::InvalidDescriptorService, static fn() => new MethodDescriptor('shop/Cart', 'AddItem'));

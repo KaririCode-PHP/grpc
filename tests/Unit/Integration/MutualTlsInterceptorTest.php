@@ -15,6 +15,7 @@ use KaririCode\Grpc\Tests\Support\TestCertificate;
 use KaririCode\Http\Core\Security\ClientCertificate;
 use KaririCode\Http\Core\Security\TlsConfiguration;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -31,6 +32,7 @@ final class MutualTlsInterceptorTest extends TestCase
     private array $handled = [];
 
     #[Test]
+    #[Group('fail-closed')]
     public function aRequiredCertificateThatNobodyPresentedRefusesTheCall(): void
     {
         $response = $this->call(self::mutual(), new GrpcRequest('a.B', 'C', peer: self::CLIENT));
@@ -62,6 +64,7 @@ final class MutualTlsInterceptorTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aClientCannotForgeProxyMetadata(): void
     {
         $forged = new Metadata(['x-ssl-client-verify' => 'SUCCESS', 'x-ssl-client-dn' => 'CN=admin', 'x-forwarded-client-cert' => 'Subject="CN=admin"', 'x-request-id' => 'r-1']);
@@ -93,6 +96,7 @@ final class MutualTlsInterceptorTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aTrustedProxyThatForwardsNoCertificateMeansNone(): void
     {
         $request = new GrpcRequest('a.B', 'C', metadata: new Metadata(['x-request-id' => 'r-1']), peer: self::PROXY);
@@ -106,6 +110,7 @@ final class MutualTlsInterceptorTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aProxyThatReportsAFailedVerificationRefusesTheCall(): void
     {
         $failed = $this->call(self::mutual(), new GrpcRequest('a.B', 'C', metadata: new Metadata(['x-ssl-client-verify' => 'FAILED:certificate has expired']), peer: self::PROXY));
@@ -132,6 +137,7 @@ final class MutualTlsInterceptorTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function anAmbiguousOrMalformedForwardedCertificateRefusesTheCall(): void
     {
         foreach (['Hash=aa;Subject="CN=a",Hash=bb;Subject="CN=b"', 'Subject="CN=a'] as $xfcc) {
@@ -145,6 +151,7 @@ final class MutualTlsInterceptorTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     #[RequiresPhpExtension('openssl')]
     public function aCertificateOutsideItsValidityPeriodIsRefused(): void
     {
@@ -161,6 +168,7 @@ final class MutualTlsInterceptorTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aCertificateOutsideTheAllowedDnsIsDenied(): void
     {
         $request = (new GrpcRequest('a.B', 'C'))->withAttribute(MutualTlsInterceptor::PEER_CERTIFICATE, new ClientCertificate('CN=intruder,O=Elsewhere'));
@@ -172,6 +180,7 @@ final class MutualTlsInterceptorTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function pinningRefusesUnpinnedCertificatesAndThoseWithoutFingerprint(): void
     {
         $config = self::mutual()->withTrustedFingerprints(['AB:CD:EF']);
@@ -199,6 +208,7 @@ final class MutualTlsInterceptorTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function anEmptyCertificateCountsAsNone(): void
     {
         $request = (new GrpcRequest('a.B', 'C'))->withAttribute(MutualTlsInterceptor::PEER_CERTIFICATE, new ClientCertificate(''));

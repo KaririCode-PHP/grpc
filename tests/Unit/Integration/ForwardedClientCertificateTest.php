@@ -9,6 +9,7 @@ use KaririCode\Grpc\Integration\Silently;
 use KaririCode\Grpc\Tests\Support\TestCertificate;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -66,6 +67,7 @@ final class ForwardedClientCertificateTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('malformed')]
     public function aMalformedHeaderHasNoElements(string $header): void
     {
