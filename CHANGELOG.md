@@ -12,10 +12,12 @@ follows [Semantic Versioning](https://semver.org/).
 
 - `MutualTlsInterceptor` refuses a call from a trusted proxy whose metadata does
   not say clearly which client certificate was verified: two values of one of
-  the keys it reads, `x-forwarded-client-cert` together with an `x-ssl-client-*`
-  or `x-client-*` key, or two subjects, hashes or certificates in one element.
-  The answer is `UNAUTHENTICATED`. Let your proxy write one of the two formats
-  and remove the keys of the other (README, *Client certificates*).
+  the twelve keys it reads, `x-forwarded-client-cert` together with any of the
+  other eleven, or two subjects, hashes or certificates in one element. The
+  answer is `UNAUTHENTICATED`, and `ForwardedClientCertificate::elements()`
+  gives `null` for a header with such an element. Before you update, let your
+  proxy write one of the two formats and remove every other key that the README
+  lists under *Client certificates*.
 
 ### Changed
 

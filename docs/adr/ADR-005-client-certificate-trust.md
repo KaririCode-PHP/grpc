@@ -51,7 +51,8 @@ A trusted proxy writes one of the two formats, and each key once. Metadata that
 holds both formats, two values of one key, or two subjects, hashes or
 certificates in one XFCC element does not say which certificate the proxy
 verified, so the call is refused, as a header with several elements is
-(CWE-290; OWASP ASVS 5.0 V4.1.3).
+(CWE-290; OWASP ASVS 5.0 V4.1.3). Refusing it within 6.x is an exception to
+Specification 4.11.0 §32.3, made for security.
 
 - On every request each listed proxy writes or removes all twelve keys:
   `x-forwarded-client-cert`, `x-ssl-client-verify`, `x-ssl-client-dn`,

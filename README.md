@@ -278,6 +278,11 @@ anyone else, the proxy metadata is removed.
   `-cert`, `-notbefore` and `-notafter`, `x-client-dn` and `x-client-issuer-dn`,
   whichever of the two formats it uses
   ([ADR-005](docs/adr/ADR-005-client-certificate-trust.md)).
+- When a listed proxy forwards the certificate, metadata that names more than one
+  is refused with `UNAUTHENTICATED`: `x-forwarded-client-cert` beside any other
+  key of this list, two values of one key, several elements in
+  `x-forwarded-client-cert`, or two subjects, hashes or certificates in its one
+  element.
 - The validity period is checked when the dates are known: they come from the PEM
   in `x-forwarded-client-cert`, or from `x-ssl-client-notbefore` and
   `x-ssl-client-notafter`. A proxy that forwards none must refuse expired
@@ -385,11 +390,15 @@ The ASVS 5.0 requirements, one by one, with the tests behind them:
 
 ## Compatibility
 
-The 50 public types tagged `@api` are covered: within 6.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.11.0 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
+The 50 public types tagged `@api` are covered: within 6.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.11.0 §32.3). 6.1.0 makes one exception, for security: it refuses proxy metadata that names more than one client certificate ([ADR-005](docs/adr/ADR-005-client-certificate-trust.md)). Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Upgrading
 
 ### From 6.0
+
+If a proxy forwards the client certificate, look at what it writes before you
+update: 6.1.0 refuses a call whose metadata names more than one certificate
+([Client certificates](#client-certificates-mtls)).
 
 6.1.0 requires kariricode/exception ^3.0; Composer installs kariricode/http 6.3
 and kariricode/router 6.0.3 or later with it. The [changelog](CHANGELOG.md#610--2026-12-28)
