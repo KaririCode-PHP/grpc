@@ -12,6 +12,13 @@ follows [Semantic Versioning](https://semver.org/).
   cognitive-complexity rule (Specification 4.10.1, E-099). Preserve the
   existing ceiling of 15 and all other locked tool packages.
 
+## [6.0.1] — 2026-12-20
+
+### Documentation
+
+- Route private vulnerability reports to security@kariricode.org and clarify the
+  support boundaries in `SECURITY.md`. No runtime changes.
+
 ## [6.0.0] — 2026-12-18
 
 Conformance with KaririCode Specification 4.8.1: each failure has its own
