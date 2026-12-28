@@ -12,6 +12,11 @@ follows [Semantic Versioning](https://semver.org/).
   cognitive-complexity rule (Specification 4.10.1, E-099). Preserve the
   existing ceiling of 15 and all other locked tool packages.
 
+### Documentation
+
+- The README opens with what the library is for, its use cases and its
+  feature families (Specification 4.11.0 §17.2, E-101).
+
 ## [6.0.1] — 2026-12-20
 
 ### Documentation
