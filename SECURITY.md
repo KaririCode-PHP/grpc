@@ -75,6 +75,19 @@ Out of scope, by design:
   them.
 - Encoding `Status::$details` as grpc-status-details-bin: it needs protobuf.
 
+## Supply chain
+
+- Runtime dependencies: `kariricode/contract` (shared types), `kariricode/exception`
+  (the bases of the exceptions), `kariricode/http` (client certificates and TLS
+  settings), `kariricode/router` (the form of a request) and `psr/clock`. The PHP
+  extension openssl is optional ([Requirements](README.md#requirements)).
+- `composer.lock` and `devkit.lock` are committed. `composer security` audits the
+  runtime and the toolchain, scans the tree for secrets and runs the fail-closed tests.
+- `composer sbom` writes a CycloneDX 1.5 document; CI keeps it as a build artifact.
+- CI checks the SHA-256 of KaririCode DevKit before it runs, pins every action by its
+  full commit SHA and runs the dependency review on pull requests.
+- Each release is a signed tag (Specification 4.11.0 §32.2).
+
 ## ASVS 5.0 requirement map
 
 The target is level 1; level 2 rows are listed where the package already
