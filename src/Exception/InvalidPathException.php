@@ -30,7 +30,19 @@ use KaririCode\Exception\ValidationException;
  *
  * Example:
  *
- *     GrpcRequest::fromPath('/shop.Cart');   // InvalidPathException GRPC_1915
+ * ```php
+ * use KaririCode\Grpc\Core\Message\GrpcRequest;
+ * use KaririCode\Grpc\Exception\GrpcCode;
+ * use KaririCode\Grpc\Exception\InvalidPathException;
+ *
+ * try {
+ *     GrpcRequest::fromPath('/shop.Cart');
+ * } catch (InvalidPathException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused));
+ * assert($refused->errorCode === GrpcCode::InvalidPath);
+ * ```
  *
  * References: gRPC over HTTP/2 (doc/PROTOCOL-HTTP2.md); ADR-002;
  * KaririCode Specification 4.8.1 §8.4; ADR-003, ADR-008.

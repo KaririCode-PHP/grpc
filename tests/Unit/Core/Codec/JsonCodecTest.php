@@ -9,6 +9,7 @@ use KaririCode\Grpc\Exception\GrpcCode;
 use KaririCode\Grpc\Exception\InvalidMessageException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -29,6 +30,7 @@ final class JsonCodecTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function nestingStopsAtTheJsonDefaultDepth(): void
     {
         $nested = static fn(int $levels): string => str_repeat('{"a":', $levels) . '1' . str_repeat('}', $levels);
@@ -71,6 +73,7 @@ final class JsonCodecTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('invalidMessages')]
     public function onlyAJsonObjectIsAMessage(string $data, GrpcCode $code): void
     {

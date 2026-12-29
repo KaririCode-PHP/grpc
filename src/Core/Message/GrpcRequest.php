@@ -32,9 +32,19 @@ use KaririCode\Grpc\Exception\InvalidServiceNameException;
  *
  * Example:
  *
- *     $request = GrpcRequest::fromPath('/shop.Cart/AddItem', $body, new Metadata($custom))
- *         ->withDeadline(Timeout::deadline($headers['grpc-timeout'], $clock->now()));
- *     $item = (new JsonCodec())->decode($request->message);
+ * ```php
+ * use KaririCode\Grpc\Core\Codec\JsonCodec;
+ * use KaririCode\Grpc\Core\Message\GrpcRequest;
+ * use KaririCode\Grpc\Core\Wire\Timeout;
+ *
+ * $now = new DateTimeImmutable('2026-03-01 12:00:00 UTC');
+ * $request = GrpcRequest::fromPath('/shop.Cart/AddItem', '{"sku":"A-1"}')
+ *     ->withDeadline(Timeout::deadline('5S', $now));
+ *
+ * assert($request->service === 'shop.Cart' && $request->method === 'AddItem');
+ * assert((new JsonCodec())->decode($request->message) === ['sku' => 'A-1']);
+ * assert($request->isDeadlineExceeded($now->modify('+6 seconds')));
+ * ```
  *
  * References: gRPC over HTTP/2 (Path, Timeout, Custom-Metadata); ADR-002.
  *

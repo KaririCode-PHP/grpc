@@ -30,7 +30,19 @@ use KaririCode\Exception\ValidationException;
  *
  * Example:
  *
- *     new GrpcRequest(service: 'shop/Cart', method: 'AddItem');   // InvalidServiceNameException GRPC_1913
+ * ```php
+ * use KaririCode\Grpc\Core\Message\GrpcRequest;
+ * use KaririCode\Grpc\Exception\GrpcCode;
+ * use KaririCode\Grpc\Exception\InvalidServiceNameException;
+ *
+ * try {
+ *     new GrpcRequest(service: 'shop/Cart', method: 'AddItem');
+ * } catch (InvalidServiceNameException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused));
+ * assert($refused->errorCode === GrpcCode::InvalidServiceName);
+ * ```
  *
  * References: gRPC over HTTP/2 (doc/PROTOCOL-HTTP2.md); ADR-002;
  * KaririCode Specification 4.8.1 §8.4; ADR-003, ADR-008.

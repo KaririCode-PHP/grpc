@@ -6,6 +6,56 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [6.1.0] — 2026-12-28
+
+### Security
+
+- `MutualTlsInterceptor` refuses a call from a trusted proxy whose metadata does
+  not say clearly which client certificate was verified: two values of one of
+  the twelve keys it reads, `x-forwarded-client-cert` together with any of the
+  other eleven, or two subjects, hashes or certificates in one element. The
+  answer is `UNAUTHENTICATED`, and `ForwardedClientCertificate::elements()`
+  gives `null` for a header with such an element. Before you update, let your
+  proxy write one of the two formats and remove every other key that the README
+  lists under *Client certificates*.
+
+### Changed
+
+- **`kariricode/exception` ^3.0 is required.** 2.x is no longer accepted, because its support ends.
+  Exception 3.0 changes no class, family, code or message of the exceptions of this package. Only code that
+  uses `InvalidCodeBlockException`, `InvalidErrorCodeTableException` or `InvalidFailureException` of
+  `kariricode/exception` may have to change: 3.0 replaces the last two by six classes, and every one is
+  built by a named constructor. See its
+  [upgrade guide](https://github.com/KaririCode-PHP/exception/blob/main/UPGRADE.md#upgrading-from-2x-to-30).
+  Composer installs `kariricode/http` 6.3 and `kariricode/router` 6.0.3 or later with it, the first
+  versions for Exception 3.
+- The checks of this repository run on KaririCode DevKit 1.15.0, which also limits the cognitive
+  complexity of a method to 15. Applications are not affected.
+- The tests that expect a refusal are grouped as `fail-closed`, and
+  `composer security` runs them.
+- The package declares KaririCode Specification 4.11.0 (`extra.kariricode.spec`), and its quality
+  record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md). CI runs the gates with
+  KaririCode DevKit 1.15.0, pinned by version and SHA-256.
+
+### Documentation
+
+- The README and SECURITY.md name each key that a trusted proxy must write or
+  remove, and say where the dates and the subject of a forwarded certificate
+  come from. A proxy that forwards no dates must refuse expired certificates
+  itself.
+- *Limits* says what happens to a call without a deadline and to one whose client
+  has gone away, and how to answer a JSON message without fields.
+- SECURITY.md says within how many days a confirmed vulnerability is corrected.
+- The README opens with what the library is for, its use cases and its
+  feature families (Specification 4.11.0 §17.2, E-101).
+
+## [6.0.1] — 2026-12-20
+
+### Documentation
+
+- Route private vulnerability reports to security@kariricode.org and clarify the
+  support boundaries in `SECURITY.md`. No runtime changes.
+
 ## [6.0.0] — 2026-12-18
 
 Conformance with KaririCode Specification 4.8.1: each failure has its own
@@ -229,5 +279,10 @@ published:
 - `Codec\ProtobufCodec` (see Fixed).
 - `require-dev`: the toolchain comes from `devkit.php`.
 
-[Unreleased]: https://github.com/KaririCode-PHP/grpc/compare/v4.0.0...HEAD
+[Unreleased]: https://github.com/KaririCode-PHP/grpc/compare/v6.1.0...HEAD
+[6.1.0]: https://github.com/KaririCode-PHP/grpc/compare/v6.0.1...v6.1.0
+[6.0.1]: https://github.com/KaririCode-PHP/grpc/compare/v6.0.0...v6.0.1
+[6.0.0]: https://github.com/KaririCode-PHP/grpc/compare/v5.0.0...v6.0.0
+[5.0.0]: https://github.com/KaririCode-PHP/grpc/compare/v4.1.0...v5.0.0
+[4.1.0]: https://github.com/KaririCode-PHP/grpc/compare/v4.0.0...v4.1.0
 [4.0.0]: https://github.com/KaririCode-PHP/grpc/releases/tag/v4.0.0

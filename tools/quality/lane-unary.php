@@ -69,7 +69,8 @@ for ($call = 0; $call < LANE_CALLS; ++$call) {
     $bodies[] = $framer->frame($codec->encode(['sku' => 'SKU-' . $call, 'quantity' => 1 + $call % 5]));
 }
 
-$now = new DateTimeImmutable('2026-12-18T12:00:00Z');
+// Far ahead: the handler reads the system clock, and a call past its deadline is refused before the work.
+$now = new DateTimeImmutable('2126-12-18T12:00:00Z');
 $passes = max(1, (int) ($argv[1] ?? 1));
 $bytes = 0;
 

@@ -31,9 +31,30 @@ use KaririCode\Grpc\Exception\InvalidDescriptorServiceException;
  *
  * Example:
  *
- *     $registry = new ServiceRegistry();
- *     $registry->register(new CartService(), new MethodDescriptor('shop.Cart', 'AddItem'), new MethodDescriptor('shop.Cart', 'Checkout'));
- *     $registry->resolveMethod('/shop.Cart/AddItem')?->callType;   // CallType::Unary
+ * ```php
+ * use KaririCode\Grpc\Contract\ServiceHandler;
+ * use KaririCode\Grpc\Core\Message\GrpcRequest;
+ * use KaririCode\Grpc\Core\Message\GrpcResponse;
+ * use KaririCode\Grpc\Core\Server\MethodDescriptor;
+ * use KaririCode\Grpc\Core\Server\ServiceRegistry;
+ * use KaririCode\Grpc\Enum\CallType;
+ *
+ * $registry = new ServiceRegistry();
+ * $registry->register(new class implements ServiceHandler {
+ *     public function serviceName(): string
+ *     {
+ *         return 'shop.Cart';
+ *     }
+ *     public function handle(string $method, GrpcRequest $request): GrpcResponse
+ *     {
+ *         return GrpcResponse::ok('{"items":2}');
+ *     }
+ * }, new MethodDescriptor('shop.Cart', 'AddItem'));
+ *
+ * assert($registry->serviceNames() === ['shop.Cart']);
+ * assert($registry->resolveMethod('/shop.Cart/AddItem')?->callType === CallType::Unary);
+ * assert($registry->resolve('shop.Orders') === null);
+ * ```
  *
  * References: gRPC concepts (service definition); ADR-001.
  *

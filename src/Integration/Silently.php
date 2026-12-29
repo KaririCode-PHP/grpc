@@ -21,7 +21,15 @@ namespace KaririCode\Grpc\Integration;
  *
  * Example:
  *
- *     $certificate = Silently::run(static fn(): \OpenSSLCertificate|false => openssl_x509_read($pem));
+ * ```php
+ * use KaririCode\Grpc\Integration\Silently;
+ *
+ * $certificate = Silently::run(
+ *     static fn (): OpenSSLCertificate|false => openssl_x509_read('not a PEM'),
+ * );
+ *
+ * assert($certificate === false);   // no warning: the caller acts on the return value
+ * ```
  *
  * References: PHP manual, set_error_handler(); KaririCode Spec V4.3.3
  * §29.2.

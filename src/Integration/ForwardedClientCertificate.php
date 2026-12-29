@@ -27,8 +27,15 @@ use KaririCode\Http\Core\Security\ClientCertificate;
  *
  * Example:
  *
- *     $elements = ForwardedClientCertificate::elements('Hash=1f2e…;Subject="CN=client-7,O=Acme"');
- *     $certificate = ForwardedClientCertificate::certificate($elements[0]);   // CN client-7
+ * ```php
+ * use KaririCode\Grpc\Integration\ForwardedClientCertificate;
+ *
+ * $elements = ForwardedClientCertificate::elements('Hash=1f2e3d;Subject="CN=client-7,O=Acme"');
+ * assert($elements !== null && count($elements) === 1);
+ *
+ * $certificate = ForwardedClientCertificate::certificate($elements[0]);
+ * assert($certificate->commonName() === 'client-7' && $certificate->fingerprint === '1f2e3d');
+ * ```
  *
  * References: Envoy, HTTP header manipulation (x-forwarded-client-cert);
  * RFC 4514 (DN strings); ADR-005.
@@ -42,9 +49,13 @@ final class ForwardedClientCertificate
     /** One Key=Value pair and the separator after it, from the current offset. */
     private const string PAIR = '/\G([A-Za-z]+)=("(?:[^"\\\\]|\\\\.)*"|[^,;"]*)([;,]|\z)/';
 
+    /** Keys an element holds once; By, URI and DNS may repeat. */
+    private const array SINGLE = ['hash', 'cert', 'subject'];
+
     /**
      * The elements of an XFCC header, each a map of lower-case keys to
-     * values; null when the header is empty or malformed.
+     * values; null when the header is empty or malformed, or when an element
+     * gives two subjects, hashes or certificates.
      *
      * @return non-empty-list<array<string, string>>|null
      */
@@ -59,7 +70,13 @@ final class ForwardedClientCertificate
                 return null;
             }
 
-            $current[strtolower($match[1])] = self::unquote($match[2]);
+            $key = strtolower($match[1]);
+
+            if (isset($current[$key]) && in_array($key, self::SINGLE, true)) {
+                return null;
+            }
+
+            $current[$key] = self::unquote($match[2]);
             $offset += strlen($match[0]);
 
             if ($match[3] !== ';') {

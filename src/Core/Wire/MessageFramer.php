@@ -26,13 +26,16 @@ use KaririCode\Grpc\Exception\MessageTooLargeException;
  *
  * Example:
  *
- *     $framer = new MessageFramer();
- *     $result = $framer->parse($body);           // null until the whole message is there
- *     if ($result !== null) {
- *         [$frame, $used] = $result;
- *         $body = substr($body, $used);
- *     }
- *     $data = $framer->frame($response->message);
+ * ```php
+ * use KaririCode\Grpc\Core\Wire\MessageFramer;
+ *
+ * $framer = new MessageFramer();
+ * $wire = $framer->frame('{"total":42}');
+ *
+ * assert($framer->parse(substr($wire, 0, 8)) === null);   // wait for the rest
+ * [$frame, $used] = $framer->parse($wire) ?? [null, 0];
+ * assert($frame?->message === '{"total":42}' && $used === strlen($wire));
+ * ```
  *
  * References: gRPC over HTTP/2 (Length-Prefixed-Message); gRPC
  * MaxRecvMsgSize defaults; ADR-006.

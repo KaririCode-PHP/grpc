@@ -39,8 +39,33 @@ use Psr\Clock\ClockInterface;
  *
  * Example:
  *
- *     $handler = new UnaryHandler($registry, $pipeline, onError: static fn(\Throwable $e, GrpcRequest $r) => $logger->error($e->getMessage(), ['path' => $r->path()]));
- *     $response = $handler->handle($request);
+ * ```php
+ * use KaririCode\Grpc\Contract\ServiceHandler;
+ * use KaririCode\Grpc\Core\Handler\UnaryHandler;
+ * use KaririCode\Grpc\Core\Message\GrpcRequest;
+ * use KaririCode\Grpc\Core\Message\GrpcResponse;
+ * use KaririCode\Grpc\Core\Server\MethodDescriptor;
+ * use KaririCode\Grpc\Core\Server\ServiceRegistry;
+ * use KaririCode\Grpc\Enum\StatusCode;
+ *
+ * $registry = new ServiceRegistry();
+ * $registry->register(new class implements ServiceHandler {
+ *     public function serviceName(): string
+ *     {
+ *         return 'shop.Cart';
+ *     }
+ *     public function handle(string $method, GrpcRequest $request): GrpcResponse
+ *     {
+ *         return GrpcResponse::ok('{"items":2}');
+ *     }
+ * }, new MethodDescriptor('shop.Cart', 'Get'));
+ * $handler = new UnaryHandler($registry);
+ *
+ * assert($handler->handle(GrpcRequest::fromPath('/shop.Cart/Get'))->isOk());
+ *
+ * $unknown = $handler->handle(GrpcRequest::fromPath('/shop.Cart/Drop'));
+ * assert($unknown->status->code === StatusCode::Unimplemented);
+ * ```
  *
  * References: gRPC status codes (UNIMPLEMENTED, DEADLINE_EXCEEDED,
  * INTERNAL); gRPC deadlines; ADR-001.

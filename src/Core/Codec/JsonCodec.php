@@ -13,7 +13,9 @@ use KaririCode\Grpc\Exception\UnencodableJsonException;
  * The codec of application/grpc+json: a message is one JSON object. An
  * empty message decodes to an empty array, as an empty protobuf message
  * means every field at its default. Encoding keeps Unicode and slashes as
- * they are and writes 1.0 as 1.0.
+ * they are and writes 1.0 as 1.0. encode([]) gives "[]", which is no
+ * message: for one without fields, answer with the text "{}" (ADR-002). An
+ * integer beyond 64 bits is read as a float.
  *
  * ARFA 1.3: P4 (one serialization behind Contract\Codec). Spec V4.3.3:
  * final readonly, stateless.
@@ -29,9 +31,15 @@ use KaririCode\Grpc\Exception\UnencodableJsonException;
  *
  * Example:
  *
- *     $codec = new JsonCodec();
- *     $codec->decode('{"sku":"A-1","quantity":2}');   // ['sku' => 'A-1', 'quantity' => 2]
- *     $codec->encode(['total' => 42.0]);               // {"total":42.0}
+ * ```php
+ * use KaririCode\Grpc\Core\Codec\JsonCodec;
+ *
+ * $codec = new JsonCodec();
+ *
+ * assert($codec->decode('{"sku":"A-1","quantity":2}') === ['sku' => 'A-1', 'quantity' => 2]);
+ * assert($codec->decode('') === []);   // every field at its default
+ * assert($codec->encode(['total' => 42.0]) === '{"total":42.0}');
+ * ```
  *
  * References: RFC 8259; gRPC over HTTP/2 (Content-Type); ADR-002.
  *

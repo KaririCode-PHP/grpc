@@ -23,8 +23,14 @@ namespace KaririCode\Grpc\Enum;
  *
  * Example:
  *
- *     $encoding = CompressionAlgorithm::fromHeader($headers['grpc-encoding'] ?? '');
- *     $encoding?->requiresZlib();   // true for gzip and deflate
+ * ```php
+ * use KaririCode\Grpc\Enum\CompressionAlgorithm;
+ *
+ * $encoding = CompressionAlgorithm::fromHeader('gzip');   // the grpc-encoding header
+ *
+ * assert($encoding === CompressionAlgorithm::Gzip && $encoding->requiresZlib());
+ * assert(!CompressionAlgorithm::Identity->requiresZlib());
+ * ```
  *
  * References: gRPC compression (doc/compression.md); gRPC over HTTP/2
  * (Message-Encoding); ADR-006.

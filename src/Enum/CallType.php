@@ -20,8 +20,13 @@ namespace KaririCode\Grpc\Enum;
  *
  * Example:
  *
- *     $routes->route([CallType::Unary->routerMethod()], '/shop.Cart/AddItem', AddItem::class);
- *     CallType::ServerStreaming->isSingleRequest();   // true: one request, many responses
+ * ```php
+ * use KaririCode\Grpc\Enum\CallType;
+ *
+ * assert(CallType::Unary->routerMethod() === 'UNARY');
+ * assert(CallType::ServerStreaming->isSingleRequest());
+ * assert(!CallType::ServerStreaming->isSingleResponse());
+ * ```
  *
  * References: gRPC concepts (RPC life cycle); kariricode/router
  * NormalizedRequest; ADR-001.

@@ -29,7 +29,34 @@ use KaririCode\Exception\ConfigurationException;
  *
  * Example:
  *
- *     $registry->register(new CartService(), new MethodDescriptor('shop.Orders', 'Place'));   // ForeignMethodException GRPC_1945
+ * ```php
+ * use KaririCode\Grpc\Contract\ServiceHandler;
+ * use KaririCode\Grpc\Core\Message\GrpcRequest;
+ * use KaririCode\Grpc\Core\Message\GrpcResponse;
+ * use KaririCode\Grpc\Core\Server\MethodDescriptor;
+ * use KaririCode\Grpc\Core\Server\ServiceRegistry;
+ * use KaririCode\Grpc\Exception\ForeignMethodException;
+ *
+ * $cart = new class implements ServiceHandler {
+ *     public function serviceName(): string
+ *     {
+ *         return 'shop.Cart';
+ *     }
+ *     public function handle(string $method, GrpcRequest $request): GrpcResponse
+ *     {
+ *         return GrpcResponse::ok('{"items":2}');
+ *     }
+ * };
+ * $registry = new ServiceRegistry();
+ *
+ * try {
+ *     $registry->register($cart, new MethodDescriptor('shop.Orders', 'Place'));
+ * } catch (ForeignMethodException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused));
+ * assert($refused->path === '/shop.Orders/Place' && $refused->service === 'shop.Cart');
+ * ```
  *
  * References: ADR-001; KaririCode Specification 4.8.1 §8.4; ADR-003,
  * ADR-008.

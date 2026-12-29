@@ -29,9 +29,19 @@ use KaririCode\Grpc\Enum\StatusCode;
  *
  * Example:
  *
- *     return GrpcResponse::error(Status::notFound('No such cart'));
- *     new Status(StatusCode::FailedPrecondition, 'Cart is checked out', [['cart' => 'c-7']]);
- *     Status::of(Failure::of($exception)); // the code of its category
+ * ```php
+ * use KaririCode\Exception\Failure;
+ * use KaririCode\Grpc\Core\Message\Status;
+ * use KaririCode\Grpc\Enum\StatusCode;
+ *
+ * $status = new Status(StatusCode::FailedPrecondition, 'Cart is checked out', [['cart' => 'c-7']]);
+ * assert(!$status->isOk() && $status->details[0]['cart'] === 'c-7');
+ *
+ * // An unexpected exception: INTERNAL, without the internal text.
+ * $mapped = Status::of(Failure::of(new LogicException('password rejected by db-01')));
+ * assert($mapped->code === StatusCode::Internal);
+ * assert(!str_contains($mapped->message, 'db-01'));
+ * ```
  *
  * of() maps a kariricode/exception Failure as KaririCode Specification
  * ADR-001 sets: Validation and Protocol to INVALID_ARGUMENT; NotFound,

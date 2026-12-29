@@ -26,18 +26,30 @@ use KaririCode\Grpc\Core\Message\GrpcResponse;
  *
  * Example:
  *
- *     final class CartService implements ServiceHandler
- *     {
- *         public function serviceName(): string { return 'shop.Cart'; }
+ * ```php
+ * use KaririCode\Grpc\Contract\ServiceHandler;
+ * use KaririCode\Grpc\Core\Handler\UnaryHandler;
+ * use KaririCode\Grpc\Core\Message\GrpcRequest;
+ * use KaririCode\Grpc\Core\Message\GrpcResponse;
+ * use KaririCode\Grpc\Core\Server\ServiceRegistry;
  *
- *         public function handle(string $method, GrpcRequest $request): GrpcResponse
- *         {
- *             return match ($method) {
- *                 'AddItem' => $this->addItem($request),
- *                 default => GrpcResponse::error(Status::unimplemented()),
- *             };
- *         }
+ * $cart = new class implements ServiceHandler {
+ *     public function serviceName(): string
+ *     {
+ *         return 'shop.Cart';
  *     }
+ *     public function handle(string $method, GrpcRequest $request): GrpcResponse
+ *     {
+ *         return GrpcResponse::ok('{"items":2}');
+ *     }
+ * };
+ *
+ * $registry = new ServiceRegistry();
+ * $registry->register($cart);
+ * $response = (new UnaryHandler($registry))->handle(GrpcRequest::fromPath('/shop.Cart/Get'));
+ *
+ * assert($response->isOk() && $response->message === '{"items":2}');
+ * ```
  *
  * References: gRPC concepts (service definition); ADR-001.
  *

@@ -8,7 +8,9 @@ use KaririCode\Grpc\Core\Message\GrpcRequest;
 use KaririCode\Grpc\Core\Message\GrpcResponse;
 
 /**
- * A step around every call: it can read or replace the request, answer
+ * A step around every call a service receives, such as authentication,
+ * logging or metrics; a call refused before that (a passed deadline, an
+ * unknown method) does not reach it. It can read or replace the request, answer
  * without calling $next (an authentication failure), or read or replace
  * the response. Handler\InterceptorPipeline runs the steps in order, the
  * first outermost.
@@ -27,15 +29,28 @@ use KaririCode\Grpc\Core\Message\GrpcResponse;
  *
  * Example:
  *
- *     final class RequireApiKey implements Interceptor
+ * ```php
+ * use KaririCode\Grpc\Contract\Interceptor;
+ * use KaririCode\Grpc\Core\Message\GrpcRequest;
+ * use KaririCode\Grpc\Core\Message\GrpcResponse;
+ * use KaririCode\Grpc\Core\Message\Status;
+ * use KaririCode\Grpc\Enum\StatusCode;
+ *
+ * $requireApiKey = new class implements Interceptor {
+ *     public function intercept(GrpcRequest $request, Closure $next): GrpcResponse
  *     {
- *         public function intercept(GrpcRequest $request, \Closure $next): GrpcResponse
- *         {
- *             return $request->metadata->get('x-api-key') === $this->key
- *                 ? $next($request)
- *                 : GrpcResponse::error(Status::unauthenticated());
- *         }
+ *         return $request->metadata->get('x-api-key') === 'k-123'
+ *             ? $next($request)
+ *             : GrpcResponse::error(Status::unauthenticated());
  *     }
+ * };
+ *
+ * $response = $requireApiKey->intercept(
+ *     GrpcRequest::fromPath('/shop.Cart/AddItem'),
+ *     static fn (GrpcRequest $r): GrpcResponse => GrpcResponse::ok(),
+ * );
+ * assert($response->status->code === StatusCode::Unauthenticated);
+ * ```
  *
  * References: gRPC interceptors (grpc-go, grpc-java); ADR-001.
  *

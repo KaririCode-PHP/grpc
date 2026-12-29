@@ -6,18 +6,26 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%201-blue)](SECURITY.md)
-[![Spec](https://img.shields.io/badge/Spec-4.8.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.8.1)
+[![Spec](https://img.shields.io/badge/Spec-4.11.0-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.11.0)
 
 gRPC server layer: services, interceptors, deadlines, status mapping, message framing and client-certificate trust.
 
-A dispatcher maps every outcome to a gRPC status and enforces deadlines; the
-package also holds the wire rules a transport needs (length-prefixed messages,
-`grpc-timeout`, `grpc-message`, metadata) and the bridge to
-[kariricode/router](https://github.com/KaririCode-PHP/router). HTTP/2 itself
-belongs to the transport that carries the calls.
+A gRPC call needs more than its method: a status for every outcome, a deadline
+the client chose, metadata, authentication and message framing. This library
+does that part in PHP, so a service receives the bytes of a message and
+returns the bytes of the answer. With it you build internal APIs between
+microservices, a gRPC front for code you already have, or a service that
+identifies its callers by client certificate, and you test all of them
+without a network.
+
+It serves unary calls, in plain PHP and with no framework. It is not an
+HTTP/2 server: the server or runtime that reads the call from the network
+hands it over and writes the answer ([In a transport](#in-a-transport)).
 
 ## Contents
 
+- [Overview](#overview)
+- [Features](#features)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Usage](#usage)
@@ -37,10 +45,75 @@ belongs to the transport that carries the calls.
 - [Changelog](#changelog)
 - [License](#license)
 
+## Overview
+
+A service is one class that knows its name and handles its methods. You
+register it, with a descriptor for each method, and pass each call to
+`UnaryHandler`. The handler finds the service, runs the interceptors around
+it, and always gives back a response: an unknown method, a late call, a
+refused certificate and an exception all become a gRPC status.
+
+| You want to … | Use | See |
+|---|---|---|
+| answer unary calls, in protobuf or JSON | a service, the registry and the handler | [Usage](#usage) |
+| add authentication, logging or metrics to every call a service receives | an interceptor | [Interceptors](#interceptors) |
+| connect the services to your HTTP/2 server | the framer and the header readers | [In a transport](#in-a-transport) |
+| identify the calling service by its certificate | the mutual TLS interceptor, directly or behind Envoy or nginx | [Client certificates](#client-certificates-mtls) |
+| keep gRPC methods and HTTP routes in one route table | the kariricode/router bridge | [Routing](#routing) |
+| return field errors or a retry delay | exceptions of the kariricode/exception families | [Errors](#errors) |
+
+What stays outside: HTTP/2, TLS and decompression are the transport's work;
+the protobuf classes come from `protoc`; authorization rules and rate limits
+are the application's.
+[kariricode/authenticator](https://github.com/KaririCode-PHP/authenticator)
+has an interceptor that verifies credentials, and
+[kariricode/framework](https://github.com/KaririCode-PHP/framework) can serve
+the methods of a service with its flows; neither is required.
+
+## Features
+
+- **Services and methods.** One registry holds the services. A service
+  registered with method descriptors receives only the unary methods it
+  declares; without descriptors, it answers unknown methods itself
+  ([Usage](#usage),
+  [ADR-001](docs/adr/ADR-001-dispatch-and-interceptors.md)).
+- **Deadlines.** The client's deadline is checked on a PSR-20 clock before
+  the work starts and after it ends ([Limits](#limits) says what that leaves
+  out).
+- **Statuses.** The 17 gRPC codes, ready-made statuses for the common ones,
+  and one exception that ends a call with the status you choose. Other
+  exceptions get the status of their kariricode/exception family, with field
+  errors and retry delays as details ([Errors](#errors)).
+- **Interceptors.** Steps that run in order around every call a service
+  receives; each may change the request, answer in its place or change the response
+  ([Interceptors](#interceptors)).
+- **Messages.** Raw bytes, for the classes `protoc` generates, or the JSON
+  codec of `application/grpc+json`; the `Codec` interface takes another
+  format ([ADR-002](docs/adr/ADR-002-message-model-and-codecs.md)).
+- **Wire format.** Reads and writes length-prefixed messages with a size
+  limit, reads `grpc-timeout` and `grpc-encoding`, encodes `grpc-message`,
+  and checks custom metadata, so a value cannot split the headers
+  ([In a transport](#in-a-transport),
+  [ADR-006](docs/adr/ADR-006-wire-format.md)).
+- **Client certificates.** Applies kariricode/http's TLS policy: required or
+  optional certificate, allowed subjects, pinned fingerprints and trusted
+  proxies. The certificate comes from your transport, from Envoy's
+  `x-forwarded-client-cert`, or from the `x-ssl-client-*` headers of a proxy
+  such as nginx ([Client certificates](#client-certificates-mtls),
+  [ADR-005](docs/adr/ADR-005-client-certificate-trust.md)).
+- **Routing.** kariricode/router matches a call by its path and its kind,
+  streaming kinds included ([Routing](#routing)).
+- **Typed errors.** One exception class and one stable code per broken rule
+  ([Errors](#errors)).
+
 ## Requirements
 
-Requires PHP 8.4. ext-openssl is suggested: with it, a PEM forwarded by a
-proxy gives the certificate's validity dates.
+- PHP ^8.4
+- `kariricode/contract`, `kariricode/exception`, `kariricode/http`,
+  `kariricode/router` and `psr/clock`, which Composer installs
+- ext-openssl, optional: with it, the PEM that Envoy forwards in
+  `x-forwarded-client-cert` gives the certificate's validity dates
+- to serve calls over the network, an HTTP/2 server that can send trailers
 
 ## Installation
 
@@ -50,8 +123,16 @@ composer require kariricode/grpc
 
 ## Usage
 
+A service with one method, and two calls to it. No server is needed: the
+request is built by hand, as a test would.
+
 ```php
-// illustrative — $request is the call your HTTP/2 server received
+<?php
+
+declare(strict_types=1);
+
+require 'vendor/autoload.php';
+
 use KaririCode\Grpc\Contract\ServiceHandler;
 use KaririCode\Grpc\Core\Codec\JsonCodec;
 use KaririCode\Grpc\Core\Handler\UnaryHandler;
@@ -60,6 +141,7 @@ use KaririCode\Grpc\Core\Message\GrpcResponse;
 use KaririCode\Grpc\Core\Message\Status;
 use KaririCode\Grpc\Core\Server\MethodDescriptor;
 use KaririCode\Grpc\Core\Server\ServiceRegistry;
+use KaririCode\Grpc\Enum\StatusCode;
 
 final class CartService implements ServiceHandler
 {
@@ -71,7 +153,7 @@ final class CartService implements ServiceHandler
     public function handle(string $method, GrpcRequest $request): GrpcResponse
     {
         $codec = new JsonCodec();
-        $item = $codec->decode($request->message);   // or: (new AddItemRequest())->mergeFromString($request->message)
+        $item = $codec->decode($request->message);   // protobuf: $item = new AddItemRequest(); $item->mergeFromString($request->message);
 
         return ($item['quantity'] ?? 0) > 0
             ? GrpcResponse::ok($codec->encode(['added' => $item['sku']]))
@@ -82,17 +164,24 @@ final class CartService implements ServiceHandler
 $registry = new ServiceRegistry();
 $registry->register(new CartService(), new MethodDescriptor('shop.Cart', 'AddItem'));
 
-$handler = new UnaryHandler($registry, onError: static fn(\Throwable $e, GrpcRequest $r) => $logger->error($e->getMessage(), ['path' => $r->path()]));
-$response = $handler->handle($request);
+$handler = new UnaryHandler($registry, onError: static fn(\Throwable $e, GrpcRequest $r) => error_log($r->path() . ': ' . $e->getMessage()));
+
+$added = $handler->handle(GrpcRequest::fromPath('/shop.Cart/AddItem', '{"sku":"A-1","quantity":2}'));
+$refused = $handler->handle(GrpcRequest::fromPath('/shop.Cart/AddItem', '{"sku":"A-1","quantity":0}'));
+
+assert($added->isOk() && $added->message === '{"added":"A-1"}');
+assert($refused->status->code === StatusCode::InvalidArgument);
+echo $added->message, PHP_EOL;   // {"added":"A-1"}
 ```
 
 The message is the bytes the client sent; protobuf services decode them
 with the classes protoc generates. An unknown service or undeclared method
 gets UNIMPLEMENTED, a passed deadline DEADLINE_EXCEEDED, and an exception
-the status of its category (see [Errors](#errors)): a fault of the server is
-INTERNAL with a generic message, and the exception goes to `onError`, never
-to the client. To end a call from deep inside,
-throw `StatusException::failed(Status::notFound('No such cart'))`.
+the status of its category (see [Errors](#errors)). An exception that is not the
+client's fault goes to `onError`, and its text never reaches the client; without
+`onError`, nothing records it. A `StatusException` is the service's own answer
+and is not reported, whatever its status. To end a call from deep inside, throw
+`StatusException::failed(Status::notFound('No such cart'))`.
 
 ## Interceptors
 
@@ -121,10 +210,17 @@ $pipeline = (new InterceptorPipeline())->with(new RequireApiKey($key));   // the
 $handler = new UnaryHandler($registry, $pipeline);
 ```
 
+A call that no service receives never reaches an interceptor: one whose
+deadline has passed, an unknown service, an undeclared method or a streaming
+method. Count those from the response of `UnaryHandler::handle()`. An
+exception of the service passes through the interceptors before it becomes a
+status, so one that measures calls uses `try` and `finally`.
+
 ## In a transport
 
 ```php
 // illustrative — $body is the HTTP/2 request body your server read
+use KaririCode\Grpc\Core\Message\GrpcRequest;
 use KaririCode\Grpc\Core\Message\Metadata;
 use KaririCode\Grpc\Core\Wire\MessageFramer;
 use KaririCode\Grpc\Core\Wire\StatusMessage;
@@ -148,6 +244,14 @@ $trailers = ['grpc-status' => (string) $response->status->code->value, 'grpc-mes
 with `grpc-`, and control characters in ASCII values, so no value can split
 the headers or forge `grpc-status`.
 
+This code runs before the handler, so the transport answers what it refuses:
+a `FrameException` carries its status code in `$status`, and
+`Status::of(Failure::of($e))`, with `KaririCode\Exception\Failure`, gives the
+status of any other exception.
+When `$frame->compressed` is true, the transport decompresses the message
+with the algorithm `grpc-encoding` names, under a size limit of its own: the
+limit of the framer counts the compressed bytes.
+
 ## Client certificates (mTLS)
 
 ```php
@@ -168,6 +272,25 @@ The certificate counts only when the transport verified it (the
 `PEER_CERTIFICATE` attribute) or when a trusted proxy forwards it; from
 anyone else, the proxy metadata is removed.
 
+- What a listed proxy neither writes nor removes is the client's own words. Have
+  it write or remove, on every request, `x-forwarded-client-cert`,
+  `x-ssl-client-verify`, `-dn`, `-issuer`, `-serial`, `-sha256`, `-fingerprint`,
+  `-cert`, `-notbefore` and `-notafter`, `x-client-dn` and `x-client-issuer-dn`,
+  whichever of the two formats it uses
+  ([ADR-005](docs/adr/ADR-005-client-certificate-trust.md)).
+- When a listed proxy forwards the certificate, metadata that names more than one
+  is refused with `UNAUTHENTICATED`: `x-forwarded-client-cert` beside any other
+  key of this list, two values of one key, several elements in
+  `x-forwarded-client-cert`, or two subjects, hashes or certificates in its one
+  element.
+- The validity period is checked when the dates are known: they come from the PEM
+  in `x-forwarded-client-cert`, or from `x-ssl-client-notbefore` and
+  `x-ssl-client-notafter`. A proxy that forwards none must refuse expired
+  certificates itself.
+- `withAllowedDns()` compares the whole subject as text. When Envoy forwards the
+  PEM, the subject is in the order of the certificate, such as
+  `O=Acme,CN=billing`; otherwise it is the text the proxy sent.
+
 ## Routing
 
 ```php
@@ -184,8 +307,13 @@ $match = $routes->match($normalized->method, $normalized->uri);
 ## Limits
 
 - Only unary calls are served: streaming calls are described (call types, descriptors, routing) but not served ([ADR-001](docs/adr/ADR-001-dispatch-and-interceptors.md)).
+- A deadline does not interrupt a running method: the handler checks it before and after. A method that runs long reads `$request->deadline` and stops itself ([ADR-001](docs/adr/ADR-001-dispatch-and-interceptors.md)).
+- A call without `grpc-timeout` has no deadline, and the package does not learn that a client cancelled or went away. The transport sets a default with `withDeadline()` before `handle()` and ends such calls; a deadline that an interceptor sets reaches the service, but the handler does not check it.
 - Messages are bytes: a handler decodes them with its generated protobuf classes. The only codec is JSON (application/grpc+json); there is no schema-less protobuf codec, because without a schema a decoder would have to guess ([ADR-002](docs/adr/ADR-002-message-model-and-codecs.md)).
+- `JsonCodec::encode([])` gives `[]`, because PHP has one empty array for lists and objects. For a message without fields, answer with the text `{}` ([ADR-002](docs/adr/ADR-002-message-model-and-codecs.md)).
 - There is no HTTP/2 server here: the package takes the request your server read and gives back the response to write.
+- Status details (field errors, retry delay) stay in `Status::$details`: writing them as `grpc-status-details-bin` needs protobuf and is the transport's step ([ADR-007](docs/adr/ADR-007-status-from-the-failure-model.md)).
+- The server reflection and health-checking services of gRPC are not included, and there is no gRPC client.
 - Client certificates are trusted only from the proxies you list; a client that reaches the server directly cannot claim one ([ADR-005](docs/adr/ADR-005-client-certificate-trust.md)).
 
 ## Errors
@@ -238,20 +366,21 @@ sets ([ADR-007](docs/adr/ADR-007-status-from-the-failure-model.md)):
 | PermissionDenied | `PERMISSION_DENIED` |
 | Conflict | `ABORTED` |
 | ResourceExhausted | `RESOURCE_EXHAUSTED`, with a `RetryInfo` detail when the delay is known |
-| DeadlineExceeded | `DEADLINE_EXCEEDED` |
-| Runtime | `UNAVAILABLE` |
+| DeadlineExceeded | `DEADLINE_EXCEEDED`, reported to `onError` |
+| Runtime | `UNAVAILABLE`, generic message, reported to `onError` |
 | Configuration, ContainerFailure, any other Throwable | `INTERNAL`, generic message, reported to `onError` |
 
-`Status::of(Failure::invalid($validationResult))` answers a validation
+The message of a Validation, Protocol or NotFound exception is sent to the
+client, so write it for the client. `Status::of(Failure::invalid($validationResult))` answers a validation
 result with one `FieldViolation` detail per field error.
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 1 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
+This revision declares KaririCode Specification 4.11.0, ARFA 1.3 level 1 and ASVS 5.0 level 1 (`composer.json`, `extra.kariricode`). Its quality record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md).
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | 4.8.1 |
+| KaririCode Specification | 4.11.0 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 1 |
 | Error codes | GRPC 1900–1999 |
@@ -261,9 +390,19 @@ The ASVS 5.0 requirements, one by one, with the tests behind them:
 
 ## Compatibility
 
-The 50 public types tagged `@api` are covered: within 6.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
+The 50 public types tagged `@api` are covered: within 6.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.11.0 §32.3). 6.1.0 makes one exception, for security: it refuses proxy metadata that names more than one client certificate ([ADR-005](docs/adr/ADR-005-client-certificate-trust.md)). Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Upgrading
+
+### From 6.0
+
+If a proxy forwards the client certificate, look at what it writes before you
+update: 6.1.0 refuses a call whose metadata names more than one certificate
+([Client certificates](#client-certificates-mtls)).
+
+6.1.0 requires kariricode/exception ^3.0; Composer installs kariricode/http 6.3
+and kariricode/router 6.0.3 or later with it. The [changelog](CHANGELOG.md#610--2026-12-28)
+says which code has to change.
 
 ### From 5.x
 
@@ -293,11 +432,15 @@ kariricode/router 6.0.1.
 
 ## Development
 
+The commands run on [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit):
+install once the `kcode` release that `.github/workflows/ci.yml` pins by
+version and SHA-256.
+
 ```bash
 composer install
-kcode init          # KaririCode Devkit 1.9.0: installs the pinned toolchain into .kcode/
+kcode init          # installs the pinned toolchain into .kcode/
 composer check      # style, PHPStan (max), Psalm (1), complexity, tests, mutation
-composer security   # composer audit (runtime and toolchain), secret scan
+composer security   # composer audit (runtime and toolchain), secret scan, fail-closed tests
 composer perf-cachegrind   # the grpc-unary lane against its baseline (Valgrind; ADR-009)
 ```
 
@@ -315,6 +458,7 @@ composer perf-cachegrind   # the grpc-unary lane against its baseline (Valgrind;
 | [ADR-007](docs/adr/ADR-007-status-from-the-failure-model.md) | the status of an exception from the failure model |
 | [ADR-008](docs/adr/ADR-008-one-class-per-failure.md) | one final class per failure |
 | [ADR-009](docs/adr/ADR-009-the-unary-lane.md) | an instruction lane for a unary call |
+| [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md) | the gates of Specification 4.11.0, measured |
 | [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md) | the gates of Specification 4.8.1, measured |
 | [QD-V460-COMPLIANCE](docs/quality/QD-V460-COMPLIANCE.md) | the gates of Specification 4.6.0, measured |
 | [Quality report](docs/quality/QD-V433-COMPLIANCE.md) | Spec V4.3.3 gates and deviations |

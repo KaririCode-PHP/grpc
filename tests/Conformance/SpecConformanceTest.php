@@ -148,26 +148,40 @@ final class SpecConformanceTest extends TestCase
         $found = [];
 
         foreach (self::types() as $type) {
-            foreach ($type->getProperties() as $property) {
-                if ($property->getDeclaringClass()->getName() !== $type->getName() || $type->isInterface()) {
-                    continue; // an interface property binds its implementations, which protect it
-                }
-
-                if ($property->isStatic()) {
-                    $found[] = $type->getName() . '::$' . $property->getName() . ': static state (§18, §29.2)';
-                }
-
-                if ($property->isPublic() && !self::isWriteProtected($property)) {
-                    $found[] = $type->getName() . '::$' . $property->getName() . ': public and writable';
-                }
-
-                if ($property->isReadOnly() && $property->hasHooks()) {
-                    $found[] = $type->getName() . '::$' . $property->getName() . ': hook on a readonly property (E-040)';
-                }
-            }
+            array_push($found, ...self::invalidStateProperties($type));
         }
 
         self::assertSame([], $found);
+    }
+
+    /**
+     * @param ReflectionClass<object> $type
+     *
+     * @return list<string>
+     */
+    private static function invalidStateProperties(ReflectionClass $type): array
+    {
+        $found = [];
+
+        foreach ($type->getProperties() as $property) {
+            if ($property->getDeclaringClass()->getName() !== $type->getName() || $type->isInterface()) {
+                continue; // an interface property binds its implementations, which protect it
+            }
+
+            if ($property->isStatic()) {
+                $found[] = $type->getName() . '::$' . $property->getName() . ': static state (§18, §29.2)';
+            }
+
+            if ($property->isPublic() && !self::isWriteProtected($property)) {
+                $found[] = $type->getName() . '::$' . $property->getName() . ': public and writable';
+            }
+
+            if ($property->isReadOnly() && $property->hasHooks()) {
+                $found[] = $type->getName() . '::$' . $property->getName() . ': hook on a readonly property (E-040)';
+            }
+        }
+
+        return $found;
     }
 
     #[Test]
@@ -378,7 +392,7 @@ final class SpecConformanceTest extends TestCase
             [
                 'php' => '^8.4',
                 'kariricode/contract' => '^2.14.1',
-                'kariricode/exception' => '^2.1',
+                'kariricode/exception' => '^3.0',
                 'kariricode/http' => '^6.0.1',
                 'kariricode/router' => '^6.0.1',
                 'psr/clock' => '^1.0',
@@ -389,7 +403,7 @@ final class SpecConformanceTest extends TestCase
         self::assertArrayNotHasKey('require-dev', $composer, 'the toolchain comes from devkit.php (ADR-004)');
         self::assertSame(['version' => '1.3', 'level' => 1], $composer['extra']['kariricode']['arfa'], '§29.3 G4');
         self::assertSame(['version' => '5.0', 'level' => 1], $composer['extra']['kariricode']['asvs'], '§29.3 G4');
-        self::assertSame('4.8.1', $composer['extra']['kariricode']['spec'], 'E-044');
+        self::assertSame('4.11.0', $composer['extra']['kariricode']['spec'], 'E-044');
         self::assertSame('GRPC 1900–1999', $composer['extra']['kariricode']['error-code-range']);
     }
 

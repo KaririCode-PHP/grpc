@@ -27,6 +27,24 @@ Report it privately through GitHub's
 or by e-mail to [security@kariricode.org](mailto:security@kariricode.org). Please do not open a public
 issue.
 
+## Risk-based remediation targets
+
+For supported releases, a confirmed vulnerability in this package, in a runtime
+dependency or in the tools that build a release is corrected within these
+calendar days, counted from the day its severity is confirmed (ASVS 5.0 V15.1.1):
+
+| Priority | Remediation target |
+|---|---|
+| Critical or actively exploited | Immediate triage; within 7 days |
+| High | Within 30 days |
+| Medium | Within 90 days |
+| Low | Within 180 days |
+
+They are targets, not guarantees. Specification §24.6 applies as well: a report is
+acknowledged within 7 days and triaged within 14, in private, and disclosure is
+coordinated. A stricter deadline of another policy comes first. An exception
+records its reason, the mitigation, an owner and an expiry date.
+
 ## Threat model
 
 The package receives calls a transport built from client bytes, runs
@@ -35,9 +53,9 @@ back.
 
 | Threat | Defence |
 |---|---|
-| Identity forged through metadata: a client sends x-forwarded-client-cert or x-ssl-client-dn itself | proxy metadata counts only when the peer is a trusted proxy (`TlsConfiguration::$trustedProxies`) and is removed for everyone else; the transport's own TLS result travels in an attribute the client cannot set (ADR-005) |
-| An ambiguous XFCC chain picked in the attacker's favour | a header with more than one element is refused; DN escapes such as `O=a\,CN=admin` are kept |
-| Pinning bypass with a certificate that has no fingerprint; expired certificates | pins refuse a missing fingerprint; the validity period is checked on an injected clock |
+| Identity forged through metadata: a client sends x-forwarded-client-cert or x-ssl-client-dn itself | proxy metadata counts only when the peer is a trusted proxy (`TlsConfiguration::$trustedProxies`) and is removed for everyone else; the transport's own TLS result travels in an attribute the client cannot set (ADR-005). A listed proxy writes or removes every key the interceptor reads: what it leaves alone is the client's |
+| Ambiguous proxy metadata read in the attacker's favour | an XFCC header with more than one element, two values of one key and both formats in one call are refused; DN escapes such as `O=a\,CN=admin` are kept |
+| Pinning bypass with a certificate that has no fingerprint; expired certificates | pins refuse a missing fingerprint; the validity period is checked on an injected clock when the dates are known. A proxy that forwards only the subject and the fingerprint gives none, so it must refuse expired certificates itself |
 | Header injection through metadata or the status message: CR, LF or NUL in a value, `grpc-status` as a custom key | `Metadata` refuses keys outside 0-9, a-z, `_`, `-`, `.`, keys starting with `grpc-`, and non-printable ASCII values; grpc-message is percent-encoded (ADR-006) |
 | Memory exhaustion through a huge declared message length | the 4-byte length is checked against the receive limit (4 MiB) before the message is buffered: RESOURCE_EXHAUSTED |
 | Internal details leaked in errors: SQL, paths, stack traces in exception messages | a fault of the server becomes INTERNAL with the generic text of kariricode/exception; the detail goes to the server-side reporter (ADR-001, ADR-007) |
@@ -70,7 +88,7 @@ Requirement texts:
 |---|---|---|---|---|
 | V1.2.1 output encoding (headers) | 1 | `grpc-message` is percent-encoded outside printable ASCII; metadata refuses keys outside the grammar, `grpc-` keys and non-printable values, so no CR, LF or NUL reaches a header (ADR-006) | — | `aStatusMessageIsPercentEncodedOutsidePrintableAscii`, `keysOutsideTheGrammarAreRefused`, `grpcKeysBelongToTheProtocol`, `asciiValuesHoldPrintableAsciiOnly` |
 | V2.2.1 input validation | 1 | service and method names follow the protobuf identifier grammar; a service registered with descriptors sees only its declared methods; deadlines are checked before and after the call | — | `aDescriptorWithAMalformedNameIsRefused`, `aDescribedServiceNeverSeesAnUnknownMethod`, `aCallPastItsDeadlineIsNotStarted`, `aCallThatOutlivesItsDeadlineEndsWithDeadlineExceeded` |
-| V4.1.3 headers from intermediaries | 2 | proxy metadata (`x-forwarded-client-cert`, `x-ssl-client-dn`) counts only from a peer in `TlsConfiguration::$trustedProxies` and is removed for everyone else; the transport's own TLS result travels in an attribute a client cannot set and wins over proxy metadata | list only the proxies that set these headers | `aClientCannotForgeProxyMetadata`, `attributesAreServerSideValues`, `theTransportsCertificateWinsOverProxyMetadata` |
-| V12.1.3 client certificates | 2 | an XFCC header with more than one element, or malformed, refuses the call; DN escapes survive; pins refuse a certificate without a fingerprint; the validity period is checked on an injected clock; a proxy that reports a failed verification refuses the call | decide authorization from the certificate's DN in the service | `anAmbiguousOrMalformedForwardedCertificateRefusesTheCall`, `onlyQuotesAreUnescapedSoDnEscapesSurvive`, `pinningRefusesUnpinnedCertificatesAndThoseWithoutFingerprint`, `aCertificateOutsideItsValidityPeriodIsRefused`, `aProxyThatReportsAFailedVerificationRefusesTheCall` |
+| V4.1.3 headers from intermediaries | 2 | proxy metadata (`x-forwarded-client-cert`, `x-ssl-client-dn`) counts only from a peer in `TlsConfiguration::$trustedProxies` and is removed for everyone else; the transport's own TLS result travels in an attribute a client cannot set and wins over proxy metadata | list only proxies that write or remove every one of these keys on each request (README, *Client certificates*) | `aClientCannotForgeProxyMetadata`, `attributesAreServerSideValues`, `theTransportsCertificateWinsOverProxyMetadata` |
+| V12.1.3 client certificates | 2 | an XFCC header with more than one element, or malformed, refuses the call, and so do two values of one key and both formats in one call; DN escapes survive; pins refuse a certificate without a fingerprint; the validity period is checked on an injected clock when the dates are known; a proxy that reports a failed verification refuses the call | have a proxy that forwards no dates refuse expired certificates; decide authorization from the certificate's DN in the service | `anAmbiguousOrMalformedForwardedCertificateRefusesTheCall`, `ambiguousProxyMetadataRefusesTheCall`, `onlyQuotesAreUnescapedSoDnEscapesSurvive`, `pinningRefusesUnpinnedCertificatesAndThoseWithoutFingerprint`, `aCertificateOutsideItsValidityPeriodIsRefused`, `aProxyThatReportsAFailedVerificationRefusesTheCall` |
 | V15.2.2 resource-demanding functionality | 2 | the 4-byte length prefix is checked against the receive limit (4 MiB) before the message is buffered (RESOURCE_EXHAUSTED) | set rate, concurrency and decompression limits in the transport | `theLimitIsCheckedFromThePrefix`, `theLimitIsAtLeastOneByte` |
 | V16.5.1 generic error messages | 2 | a fault of the server becomes INTERNAL with a generic message and the detail goes to the server-side reporter; a client fault shows only the text kariricode/exception allows; statuses for unknown services and methods are fixed text | — | `anyOtherExceptionIsReportedAndBecomesAFixedInternalError`, `aFailingReporterStillAnswersInternal`, `anUnknownServiceIsUnimplemented`, `StatusOfFailureTest` |

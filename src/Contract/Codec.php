@@ -24,9 +24,15 @@ namespace KaririCode\Grpc\Contract;
  *
  * Example:
  *
- *     $codec = new JsonCodec();
- *     $request = $codec->decode($grpcRequest->message);
- *     return GrpcResponse::ok($codec->encode(['id' => $id]));
+ * ```php
+ * use KaririCode\Grpc\Contract\Codec;
+ * use KaririCode\Grpc\Core\Codec\JsonCodec;
+ *
+ * $reply = static fn (Codec $codec, array $order): string =>
+ *     'application/grpc+' . $codec->name() . ' ' . $codec->encode($order);
+ *
+ * assert($reply(new JsonCodec(), ['id' => 'o-42']) === 'application/grpc+json {"id":"o-42"}');
+ * ```
  *
  * References: gRPC over HTTP/2 (Content-Type); ADR-002.
  *

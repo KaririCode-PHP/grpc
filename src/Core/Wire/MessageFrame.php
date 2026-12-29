@@ -18,8 +18,15 @@ namespace KaririCode\Grpc\Core\Wire;
  *
  * Example:
  *
- *     [$frame, $used] = $framer->parse($body) ?? throw new \LengthException('incomplete');
- *     $frame->compressed ? $transport->decompress($frame->message) : $frame->message;
+ * ```php
+ * use KaririCode\Grpc\Core\Wire\MessageFrame;
+ * use KaririCode\Grpc\Core\Wire\MessageFramer;
+ *
+ * [$frame] = (new MessageFramer())->parse("\x00\x00\x00\x00\x02hi") ?? [null];
+ *
+ * assert($frame instanceof MessageFrame);
+ * assert($frame->message === 'hi' && $frame->length() === 2 && !$frame->compressed);
+ * ```
  *
  * References: gRPC over HTTP/2 (Length-Prefixed-Message); ADR-006.
  *

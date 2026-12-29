@@ -9,6 +9,7 @@ use KaririCode\Grpc\Integration\Silently;
 use KaririCode\Grpc\Tests\Support\TestCertificate;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -48,6 +49,14 @@ final class ForwardedClientCertificateTest extends TestCase
         self::assertSame([['hash' => 'aa', 'subject' => 'CN=a,O=x'], ['hash' => 'bb', 'subject' => 'CN=b']], $elements);
     }
 
+    #[Test]
+    public function aNameThatACertificateMayHoldTwiceMayRepeat(): void
+    {
+        $elements = ForwardedClientCertificate::elements('By=spiffe://a;By=spiffe://b;Hash=1;URI=spiffe://c;URI=spiffe://d;DNS=x.example;DNS=y.example,Hash=2');
+
+        self::assertSame(['1', '2'], array_column($elements ?? [], 'hash'), 'and another element has its own hash');
+    }
+
     /**
      * @return iterable<string, array{string}>
      */
@@ -63,9 +72,13 @@ final class ForwardedClientCertificateTest extends TestCase
         yield 'bare quote in a value' => ['Hash=a"b'];
         yield 'key with digits' => ['Hash2=1'];
         yield 'space before a key' => ['Hash=1; Subject=x'];
+        yield 'two subjects in one element' => ['Subject="CN=a";HASH=1;subject="CN=b"'];
+        yield 'two hashes in one element' => ['Hash=1;Hash=2'];
+        yield 'two certificates in one element' => ['Cert="a";Cert="b"'];
     }
 
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('malformed')]
     public function aMalformedHeaderHasNoElements(string $header): void
     {

@@ -24,6 +24,7 @@ use Psr\Clock\ClockInterface;
  * x-ssl-client-verify: SUCCESS. From anyone else that metadata is removed
  * before the call goes on, so a client cannot forge an identity. The
  * certificate must be within its validity period on the injected clock,
+ * when its dates are known,
  * its subject DN allowed, and its fingerprint pinned when pins are set (a
  * certificate without fingerprint is refused). Handlers read the accepted
  * certificate from the CLIENT_CERTIFICATE attribute.
@@ -32,9 +33,12 @@ use Psr\Clock\ClockInterface;
  * final readonly.
  *
  * Preconditions: the transport sets the peer address; the configuration
- * lists the proxies whose metadata may be believed. An XFCC header with
+ * lists the proxies whose metadata may be believed, and each of them writes
+ * or removes every key read here on every request; a proxy that forwards
+ * no validity dates refuses expired certificates itself. An XFCC header with
  * more than one element is refused: which element names the client
- * depends on the proxies' settings.
+ * depends on the proxies' settings. A call with two values of one of these
+ * keys, or with both formats, is refused for the same reason.
  *
  * Thread-safety: immutable; safe to share.
  *
@@ -42,10 +46,32 @@ use Psr\Clock\ClockInterface;
  *
  * Example:
  *
- *     $tls = TlsConfiguration::mutual($cert, $key, $ca)->withTrustedProxies(['10.0.0.0/8'])->withAllowedDns(['CN=billing,O=Acme']);
- *     $pipeline = (new InterceptorPipeline())->with(new MutualTlsInterceptor($tls));
- *     // in a handler:
- *     $request->attribute(MutualTlsInterceptor::CLIENT_CERTIFICATE)?->commonName();
+ * ```php
+ * use KaririCode\Grpc\Core\Handler\InterceptorPipeline;
+ * use KaririCode\Grpc\Core\Message\GrpcRequest;
+ * use KaririCode\Grpc\Core\Message\GrpcResponse;
+ * use KaririCode\Grpc\Core\Message\Metadata;
+ * use KaririCode\Grpc\Enum\StatusCode;
+ * use KaririCode\Grpc\Integration\MutualTlsInterceptor;
+ * use KaririCode\Http\Core\Security\TlsConfiguration;
+ *
+ * $tls = TlsConfiguration::mutual('server.crt', 'server.key', 'ca.crt')
+ *     ->withTrustedProxies(['10.0.0.0/8'])
+ *     ->withAllowedDns(['CN=billing,O=Acme']);
+ * $pipeline = (new InterceptorPipeline())->with(new MutualTlsInterceptor($tls));
+ *
+ * $forwarded = new Metadata(['x-forwarded-client-cert' => 'Hash=1f2e;Subject="CN=billing,O=Acme"']);
+ * $request = GrpcRequest::fromPath('/shop.Cart/AddItem', metadata: $forwarded);
+ * $whoAmI = static fn (GrpcRequest $r): GrpcResponse => GrpcResponse::ok(
+ *     $r->attribute(MutualTlsInterceptor::CLIENT_CERTIFICATE)?->commonName() ?? '',
+ * );
+ *
+ * assert($pipeline->process($request->withPeer('10.0.0.7'), $whoAmI)->message === 'billing');
+ *
+ * // The same header from an address that is not a trusted proxy counts for nothing.
+ * $direct = $pipeline->process($request->withPeer('203.0.113.9'), $whoAmI);
+ * assert($direct->status->code === StatusCode::Unauthenticated);
+ * ```
  *
  * References: kariricode/http ClientCertificateMiddleware and its decision
  * record 007 (client-certificate trust);
@@ -68,6 +94,8 @@ final readonly class MutualTlsInterceptor implements Interceptor
         'x-client-issuer-dn', 'x-ssl-client-serial', 'x-ssl-client-sha256', 'x-ssl-client-fingerprint',
         'x-ssl-client-cert', 'x-ssl-client-notbefore', 'x-ssl-client-notafter',
     ];
+
+    private const string AMBIGUOUS = 'Forwarded client certificate is malformed or ambiguous';
 
     public function __construct(
         private TlsConfiguration $config,
@@ -127,12 +155,16 @@ final readonly class MutualTlsInterceptor implements Interceptor
     /** The certificate a trusted proxy forwarded, null for none, or the status that refuses the call. */
     private static function fromProxy(Metadata $metadata): ClientCertificate|Status|null
     {
+        if (self::isAmbiguous($metadata)) {
+            return Status::unauthenticated(self::AMBIGUOUS);
+        }
+
         $xfcc = $metadata->get('x-forwarded-client-cert');
 
         if ($xfcc !== null) {
             $elements = ForwardedClientCertificate::elements($xfcc);
 
-            return $elements !== null && count($elements) === 1 ? ForwardedClientCertificate::certificate($elements[0]) : Status::unauthenticated('Forwarded client certificate is malformed or ambiguous');
+            return $elements !== null && count($elements) === 1 ? ForwardedClientCertificate::certificate($elements[0]) : Status::unauthenticated(self::AMBIGUOUS);
         }
 
         $verify = strtoupper($metadata->get('x-ssl-client-verify') ?? '');
@@ -142,6 +174,24 @@ final readonly class MutualTlsInterceptor implements Interceptor
             '', 'NONE' => null,
             default => Status::unauthenticated('Client certificate verification failed'),
         };
+    }
+
+    /** A proxy writes one format, and each key once; anything else does not say which certificate it verified. */
+    private static function isAmbiguous(Metadata $metadata): bool
+    {
+        $present = 0;
+
+        foreach (self::PROXY_KEYS as $key) {
+            $values = count($metadata->getAll($key));
+
+            if ($values > 1) {
+                return true;
+            }
+
+            $present += $values;
+        }
+
+        return $present > 1 && $metadata->has('x-forwarded-client-cert');
     }
 
     /**

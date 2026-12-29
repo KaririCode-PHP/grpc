@@ -45,6 +45,24 @@ imported kariricode/http without requiring it.
   attribute. kariricode/http ^4.0 is a declared dependency, imported only by
   `src/Integration`.
 
+## Amendment — one format, one value (2026-12-28)
+
+A trusted proxy writes one of the two formats, and each key once. Metadata that
+holds both formats, two values of one key, or two subjects, hashes or
+certificates in one XFCC element does not say which certificate the proxy
+verified, so the call is refused, as a header with several elements is
+(CWE-290; OWASP ASVS 5.0 V4.1.3). Refusing it within 6.x is an exception to
+Specification 4.11.0 §32.3, made for security.
+
+- On every request each listed proxy writes or removes all twelve keys:
+  `x-forwarded-client-cert`, `x-ssl-client-verify`, `x-ssl-client-dn`,
+  `x-ssl-client-issuer`, `x-ssl-client-serial`, `x-ssl-client-sha256`,
+  `x-ssl-client-fingerprint`, `x-ssl-client-cert`, `x-ssl-client-notbefore`,
+  `x-ssl-client-notafter`, `x-client-dn` and `x-client-issuer-dn`.
+- The interceptor cannot tell which format a proxy writes, so it still reads a
+  format the proxy leaves alone when that one is the only one present. An option
+  that names the format is a question for a later minor version.
+
 ## Consequences
 
 - A client that reaches the server directly cannot impersonate anyone with

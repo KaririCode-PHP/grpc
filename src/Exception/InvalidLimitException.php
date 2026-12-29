@@ -30,7 +30,18 @@ use KaririCode\Exception\ConfigurationException;
  *
  * Example:
  *
- *     new MessageFramer(maxMessageSize: 0);   // InvalidLimitException GRPC_1940
+ * ```php
+ * use KaririCode\Grpc\Core\Wire\MessageFramer;
+ * use KaririCode\Grpc\Exception\InvalidLimitException;
+ *
+ * try {
+ *     new MessageFramer(maxMessageSize: 0);
+ * } catch (InvalidLimitException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused));
+ * assert($refused->limit === 'maxMessageSize');
+ * ```
  *
  * References: ADR-006; KaririCode Specification 4.8.1 §8.4; ADR-003,
  * ADR-008.
