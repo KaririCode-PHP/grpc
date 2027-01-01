@@ -234,4 +234,18 @@ final class WireTest extends TestCase
 
         return $result[0];
     }
+
+    /** modify() adds to the clock on the wall: the deadline of an hour was two hours away. */
+    #[Test]
+    #[Group('fail-closed')]
+    public function aDeadlineAcrossTheEndOfSummerTimeIsNotAnHourLate(): void
+    {
+        $now = (new \DateTimeImmutable('2026-10-25 00:30:00.9', new \DateTimeZone('UTC')))->setTimezone(new \DateTimeZone('Europe/Lisbon'));
+
+        $deadline = Timeout::deadline('3600200m', $now);
+
+        self::assertSame('2026-10-25 01:30:01.100000', $deadline->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s.u'));
+        self::assertSame('Europe/Lisbon', $deadline->getTimezone()->getName());
+        self::assertEquals($deadline, Timeout::after(3600.2, $now));
+    }
 }

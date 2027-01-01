@@ -36,7 +36,7 @@ namespace KaririCode\Grpc\Integration;
  *
  * @see https://www.php.net/manual/en/function.set-error-handler.php
  *
- * @api
+ * @internal a helper of this package, no part of its API since 7.0.0
  */
 final class Silently
 {

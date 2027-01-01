@@ -45,6 +45,19 @@ an unknown method repeated the service and method names the client sent.
   anything that is not a `GrpcRequest` (1950) instead of relying on
   `assert()`.
 
+## Amendment — 7.0.0 (2027-01-01): every deadline, and every exception
+
+- `UnaryHandler` takes a `Core\Handler\DeadlinePolicy`: the deadline of a call
+  that names none, and the longest one that a client may ask for. Without the
+  option nothing changes. A call over the longest deadline is not refused: it
+  gets the shorter one, as if the client had asked for it.
+- A deadline that an interceptor sets is checked before the service is called and
+  when it returns. Until now only the one the request arrived with was.
+- An exception whose own `clientMessage()` throws left `handle()` as that second
+  exception. Both go to the reporter now and the call ends with INTERNAL.
+- `Timeout` adds to the timestamp. `modify()` adds to the clock on the wall, so a
+  deadline across the end of summer time was an hour late.
+
 ## Consequences
 
 - No exception text, SQL or stack detail reaches a client; operators read

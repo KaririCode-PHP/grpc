@@ -34,6 +34,7 @@ failure), `kariricode/exception` ^3.0 (family bases, code table, `Failure`),
 | `Core\Codec\JsonCodec` | final readonly | application/grpc+json (§7) |
 | `Core\Handler\InterceptorPipeline` | final readonly, `Countable` | interceptors, the first outermost |
 | `Core\Handler\UnaryHandler` | final readonly | dispatch of unary calls (§4) |
+| `Core\Handler\DeadlinePolicy` | final readonly | the default and the longest deadline of a call (§4) |
 | `Core\Server\ServiceRegistry` | final | services and method descriptors by name |
 | `Core\Server\MethodDescriptor` | final readonly | service, method, call type |
 | `Core\Server\SystemClock` | final readonly, PSR-20 | wall clock in UTC |
@@ -44,10 +45,11 @@ failure), `kariricode/exception` ^3.0 (family bases, code table, `Failure`),
 | `Integration\MutualTlsInterceptor` | final readonly | client-certificate policy (§8) |
 | `Integration\ForwardedClientCertificate` | final, static | Envoy x-forwarded-client-cert |
 | `Integration\GrpcNormalizer` | final | router `RequestNormalizer` for calls (§9) |
-| `Integration\Silently` | final, static | runs an OpenSSL call with warnings turned into return values |
+| `Integration\Silently` | final, static, `@internal` | runs an OpenSSL call with warnings turned into return values |
 | `Enum\StatusCode` | backed enum | the 17 gRPC statuses, HTTP mapping |
 | `Enum\CallType` | backed enum | unary and streaming kinds, router methods |
 | `Enum\CompressionAlgorithm` | backed enum | grpc-encoding names |
+| `Enum\ProxyCertificateKey` | backed enum | the metadata keys a proxy may write about a certificate (§8) |
 | `Exception\GrpcCode` | enum, `ErrorCode` | codes 1900–1999, prefix GRPC (ADR-003) |
 | `Exception\GrpcException` | interface | every failure of the package, with `$errorCode` (ADR-008) |
 | `Exception\InvalidMessageException` | interface | 1910–1920, the 5.x name (ADR-008) |
@@ -99,11 +101,19 @@ protobuf classes or `JsonCodec` and answers with `GrpcResponse::ok()` or
 | method declared as streaming | UNIMPLEMENTED |
 | `StatusException` from a service or interceptor | its status |
 | any other exception | `Status::of(Failure::of($e))`: the code of its kariricode/exception category (ADR-007); a fault of the server is INTERNAL with a generic message and goes to the reporter |
+| an exception whose own `clientMessage()` throws | INTERNAL with the generic message; both exceptions go to the reporter |
 | deadline passed while the call ran | DEADLINE_EXCEEDED; the answer is dropped |
 | otherwise | the service's response |
 
 Interceptors run in order, the first outermost; one may answer without
 calling `$next` (ADR-001).
+
+The deadline of a call is the one of its request, or the `default` of the
+handler's `DeadlinePolicy` when it has none, and never later than its
+`longest`; the seconds are finite and above 0 (1940). The interceptors and the
+service get the request with that deadline. One that an interceptor sets is
+checked as well, before the service is called and when it returns.
+`Timeout` adds to the timestamp, so a change of summer time moves no deadline.
 
 ## 5. Length-prefixed messages
 
@@ -129,7 +139,9 @@ space–tilde and "%"; `decode()` leaves malformed escapes as they are.
 JSON, nesting deeper than 511 objects included) and encodes with Unicode and
 slashes unescaped and zero fractions kept (1920 for invalid UTF-8, INF or
 NAN, a Configuration failure of the code that built the message, which
-`UnaryHandler` answers `INTERNAL` and reports; ADR-008). An empty message decodes to an empty array.
+`UnaryHandler` answers `INTERNAL` and reports; ADR-008). An empty message
+decodes to an empty array, and an empty array encodes to `{}`; inside a message
+an empty array stays `[]` (ADR-002).
 
 ## 8. Client certificates
 
@@ -137,10 +149,15 @@ NAN, a Configuration failure of the code that built the message, which
 `PEER_CERTIFICATE` attribute, or from a trusted proxy's metadata (Envoy
 x-forwarded-client-cert with one element, or x-ssl-client-* with
 x-ssl-client-verify: SUCCESS; both formats at once, or two values of one
-key, refuse the call); for any other request it removes that metadata. It refuses an expired or not-yet-valid certificate and an unpinned
-one when pins are set (UNAUTHENTICATED), a DN outside the allowed list
-(PERMISSION_DENIED), and a missing certificate when one is required
-(UNAUTHENTICATED). Handlers read the accepted certificate from
+key, refuse the call); for any other request it removes that metadata. With
+`$proxyKeys`, a list of `ProxyCertificateKey`, a trusted proxy's metadata counts
+only under those keys, and all others are removed before anything is read. It
+refuses an expired or not-yet-valid certificate and an unpinned one when pins
+are set (UNAUTHENTICATED), a DN outside the allowed list (PERMISSION_DENIED),
+and a missing certificate when one is required (UNAUTHENTICATED). The DN has the
+form of RFC 4514, the most specific attribute first, whether it comes from the
+forwarded PEM or from the proxy's text; the allowed list also matches the order
+of the certificate, which `ClientCertificate::fromOpenSslCertificate()` gives. Handlers read the accepted certificate from
 `CLIENT_CERTIFICATE` (ADR-005).
 
 ## 9. Router integration

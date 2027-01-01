@@ -24,7 +24,7 @@ final readonly class TestCertificate
     public static function create(array $subject = ['commonName' => 'client-7', 'organizationName' => 'Acme, Inc.'], int $days = 30): self
     {
         $config = tempnam(sys_get_temp_dir(), 'kariricode-grpc-openssl');
-        is_string($config) && file_put_contents($config, "[req]\ndistinguished_name = dn\n[dn]\n") !== false || throw self::failure('configuration');
+        is_string($config) && file_put_contents($config, "[req]\ndefault_bits = 2048\ndistinguished_name = dn\n[dn]\n") !== false || throw self::failure('configuration');
 
         try {
             return self::sign($subject, $days, ['config' => $config, 'digest_alg' => 'sha256']);

@@ -29,6 +29,7 @@ hands it over and writes the answer ([In a transport](#in-a-transport)).
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Usage](#usage)
+- [Deadlines](#deadlines)
 - [Interceptors](#interceptors)
 - [In a transport](#in-a-transport)
 - [Client certificates (mTLS)](#client-certificates-mtls)
@@ -78,8 +79,8 @@ the methods of a service with its flows; neither is required.
   ([Usage](#usage),
   [ADR-001](docs/adr/ADR-001-dispatch-and-interceptors.md)).
 - **Deadlines.** The client's deadline is checked on a PSR-20 clock before
-  the work starts and after it ends ([Limits](#limits) says what that leaves
-  out).
+  the work starts and after it ends, and so is one that an interceptor sets. The
+  handler can give a default and a longest deadline ([Deadlines](#deadlines)).
 - **Statuses.** The 17 gRPC codes, ready-made statuses for the common ones,
   and one exception that ends a call with the status you choose. Other
   exceptions get the status of their kariricode/exception family, with field
@@ -183,6 +184,22 @@ client's fault goes to `onError`, and its text never reaches the client; without
 and is not reported, whatever its status. To end a call from deep inside, throw
 `StatusException::failed(Status::notFound('No such cart'))`.
 
+## Deadlines
+
+A client that sends no `grpc-timeout`, or one of years, holds a worker for as long
+as the service runs. `DeadlinePolicy` gives such calls a deadline:
+
+```php
+// illustrative — $registry comes from your server setup
+use KaririCode\Grpc\Core\Handler\DeadlinePolicy;
+use KaririCode\Grpc\Core\Handler\UnaryHandler;
+
+$handler = new UnaryHandler($registry, deadlines: new DeadlinePolicy(default: 5.0, longest: 60.0));
+```
+
+The times are seconds. The service and the interceptors read the deadline from
+`$request->deadline`; the handler does not interrupt them ([Limits](#limits)).
+
 ## Interceptors
 
 ```php
@@ -272,12 +289,24 @@ The certificate counts only when the transport verified it (the
 `PEER_CERTIFICATE` attribute) or when a trusted proxy forwards it; from
 anyone else, the proxy metadata is removed.
 
-- What a listed proxy neither writes nor removes is the client's own words. Have
-  it write or remove, on every request, `x-forwarded-client-cert`,
-  `x-ssl-client-verify`, `-dn`, `-issuer`, `-serial`, `-sha256`, `-fingerprint`,
-  `-cert`, `-notbefore` and `-notafter`, `x-client-dn` and `x-client-issuer-dn`,
-  whichever of the two formats it uses
-  ([ADR-005](docs/adr/ADR-005-client-certificate-trust.md)).
+- What a listed proxy neither writes nor removes is the client's own words. Name the
+  keys that your proxy writes, and the interceptor removes all others before it
+  reads anything; the proxy then has to write or remove only these, on every
+  request ([ADR-005](docs/adr/ADR-005-client-certificate-trust.md)):
+
+  ```php
+  // illustrative — $tls is the configuration above
+  use KaririCode\Grpc\Enum\ProxyCertificateKey;
+  use KaririCode\Grpc\Integration\MutualTlsInterceptor;
+
+  $envoy = new MutualTlsInterceptor($tls, proxyKeys: [ProxyCertificateKey::Envoy]);
+  $nginx = new MutualTlsInterceptor($tls, proxyKeys: [ProxyCertificateKey::Verify, ProxyCertificateKey::Subject, ProxyCertificateKey::Certificate]);
+  ```
+
+- Without `proxyKeys` both formats are read, so the proxy has to write or remove
+  every key of both: `x-forwarded-client-cert`, `x-ssl-client-verify`, `-dn`,
+  `-issuer`, `-serial`, `-sha256`, `-fingerprint`, `-cert`, `-notbefore` and
+  `-notafter`, `x-client-dn` and `x-client-issuer-dn`.
 - When a listed proxy forwards the certificate, metadata that names more than one
   is refused with `UNAUTHENTICATED`: `x-forwarded-client-cert` beside any other
   key of this list, two values of one key, several elements in
@@ -287,9 +316,13 @@ anyone else, the proxy metadata is removed.
   in `x-forwarded-client-cert`, or from `x-ssl-client-notbefore` and
   `x-ssl-client-notafter`. A proxy that forwards none must refuse expired
   certificates itself.
-- `withAllowedDns()` compares the whole subject as text. When Envoy forwards the
-  PEM, the subject is in the order of the certificate, such as
-  `O=Acme,CN=billing`; otherwise it is the text the proxy sent.
+- `withAllowedDns()` compares the whole subject as text, in the form of RFC 4514:
+  the most specific attribute first and a comma without a space between two, such
+  as `CN=billing,O=Acme`. A subject read from a forwarded PEM gets that form; one
+  that the proxy sends as text stays as it is, so set the proxy to that form
+  (nginx `$ssl_client_s_dn`, HAProxy `ssl_c_s_dn(,,rfc2253)`). When the PEM is
+  known, an entry in the order of the certificate, `O=Acme,CN=billing`, matches
+  too.
 
 ## Routing
 
@@ -308,9 +341,9 @@ $match = $routes->match($normalized->method, $normalized->uri);
 
 - Only unary calls are served: streaming calls are described (call types, descriptors, routing) but not served ([ADR-001](docs/adr/ADR-001-dispatch-and-interceptors.md)).
 - A deadline does not interrupt a running method: the handler checks it before and after. A method that runs long reads `$request->deadline` and stops itself ([ADR-001](docs/adr/ADR-001-dispatch-and-interceptors.md)).
-- A call without `grpc-timeout` has no deadline, and the package does not learn that a client cancelled or went away. The transport sets a default with `withDeadline()` before `handle()` and ends such calls; a deadline that an interceptor sets reaches the service, but the handler does not check it.
+- Without a `DeadlinePolicy` a call without `grpc-timeout` has no deadline. The package does not learn that a client cancelled or went away: the transport ends such calls ([Deadlines](#deadlines)).
 - Messages are bytes: a handler decodes them with its generated protobuf classes. The only codec is JSON (application/grpc+json); there is no schema-less protobuf codec, because without a schema a decoder would have to guess ([ADR-002](docs/adr/ADR-002-message-model-and-codecs.md)).
-- `JsonCodec::encode([])` gives `[]`, because PHP has one empty array for lists and objects. For a message without fields, answer with the text `{}` ([ADR-002](docs/adr/ADR-002-message-model-and-codecs.md)).
+- `JsonCodec` writes an empty message as `{}`, but an empty array inside a message as `[]`, because PHP has one empty array for lists and objects. A field that must be an empty object takes `new \stdClass()` ([ADR-002](docs/adr/ADR-002-message-model-and-codecs.md)).
 - There is no HTTP/2 server here: the package takes the request your server read and gives back the response to write.
 - Status details (field errors, retry delay) stay in `Status::$details`: writing them as `grpc-status-details-bin` needs protobuf and is the transport's step ([ADR-007](docs/adr/ADR-007-status-from-the-failure-model.md)).
 - The server reflection and health-checking services of gRPC are not included, and there is no gRPC client.
@@ -341,7 +374,7 @@ the names of the 5.x classes, so a `catch` of them keeps working.
 | 1920 | `UnencodableJsonException` | `InvalidMessageException` | Configuration | `forMessage()` |
 | 1930 | `MessageTooLargeException` | `FrameException` | Protocol, with the `StatusCode` to answer | `aboveLimit()` |
 | 1931 | `InvalidCompressedFlagException` | `FrameException` | Protocol, with the `StatusCode` to answer | `notZeroOrOne()` |
-| 1940 | `InvalidLimitException` | `InvalidConfigurationException` | Configuration | `belowOne()` |
+| 1940 | `InvalidLimitException` | `InvalidConfigurationException` | Configuration | `belowOne()`, `notAPositiveTime()` |
 | 1941 | `InvalidDescriptorServiceException` | `InvalidConfigurationException` | Configuration | `malformed()` |
 | 1942 | `InvalidDescriptorMethodException` | `InvalidConfigurationException` | Configuration | `malformed()` |
 | 1943 | `DuplicateServiceException` | `InvalidConfigurationException` | Configuration | `registered()` |
@@ -390,9 +423,23 @@ The ASVS 5.0 requirements, one by one, with the tests behind them:
 
 ## Compatibility
 
-The 50 public types tagged `@api` are covered: within 6.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.11.0 §32.3). 6.1.0 makes one exception, for security: it refuses proxy metadata that names more than one client certificate ([ADR-005](docs/adr/ADR-005-client-certificate-trust.md)). Message texts, performance and cache or serialized formats are not part of the promise.
+The 51 public types tagged `@api` are covered: within 7.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.11.0 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Upgrading
+
+### From 6.x
+
+- `JsonCodec::encode([])` gives `{}` instead of `[]`. Remove a special case that wrote
+  `{}` by hand, or keep it: both give the same text.
+- A subject that the package reads from a forwarded PEM has the most specific
+  attribute first, `CN=billing,O=Acme`. `withAllowedDns()` still matches
+  `O=Acme,CN=billing`; code that compares `$certificate->subjectDn` itself has to
+  change.
+- `Integration\Silently` is no part of the API any more.
+- Name the keys your proxy writes with `proxyKeys`
+  ([Client certificates](#client-certificates-mtls)) and give the handler a
+  `DeadlinePolicy` ([Deadlines](#deadlines)). Both are options: without them nothing
+  changes.
 
 ### From 6.0
 

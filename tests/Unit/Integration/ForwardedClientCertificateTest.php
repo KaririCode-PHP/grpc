@@ -125,4 +125,40 @@ final class ForwardedClientCertificateTest extends TestCase
             // OpenSSL keeps its own queue of the parse error.
         }
     }
+
+    /** Four RSA-4096 certificates are about that long, and PCRE ran out of its stack: a valid call was refused. */
+    #[Test]
+    public function aQuotedValueMayBeLong(): void
+    {
+        $chain = str_repeat('A%2B', 16_384);
+
+        $elements = ForwardedClientCertificate::elements('Hash=ab;Chain="' . $chain . '";Subject="CN=a \"b\",O=Acme\, Inc."');
+
+        self::assertSame([['hash' => 'ab', 'chain' => $chain, 'subject' => 'CN=a "b",O=Acme\, Inc.']], $elements);
+    }
+
+    /** An allow-list needed the subject in both orders. */
+    #[Test]
+    #[RequiresPhpExtension('openssl')]
+    public function theSubjectHasOneFormWhetherThePemOrTheProxyGivesIt(): void
+    {
+        $test = TestCertificate::create(['countryName' => 'BR', 'organizationName' => 'Acme, Inc.', 'commonName' => 'billing']);
+
+        $fromPem = ForwardedClientCertificate::certificate(['cert' => rawurlencode($test->pem)]);
+        $fromText = ForwardedClientCertificate::certificate(['subject' => 'CN=billing,O=Acme\, Inc.,C=BR']);
+
+        self::assertSame('CN=billing,O=Acme\, Inc.,C=BR', $fromPem->subjectDn);
+        self::assertSame($fromPem->subjectDn, $fromText->subjectDn);
+        self::assertSame($fromPem->subjectDn, $fromPem->issuerDn, 'the test certificate signs itself');
+        self::assertSame(['1A2B', $test->fingerprint], [strtoupper($fromPem->serialNumber), $fromPem->fingerprint]);
+        self::assertNotNull($fromPem->validFrom);
+        self::assertStringContainsString('BEGIN CERTIFICATE', $fromPem->pem);
+    }
+
+    #[Test]
+    public function reversingANameKeepsTheEscapesOfItsAttributes(): void
+    {
+        self::assertSame('OU=a\+b,CN=x\\\\,O=Acme\, Inc.,C=BR', ForwardedClientCertificate::reversed('C=BR,O=Acme\, Inc.,CN=x\\\\,OU=a\+b'));
+        self::assertSame('', ForwardedClientCertificate::reversed(''));
+    }
 }

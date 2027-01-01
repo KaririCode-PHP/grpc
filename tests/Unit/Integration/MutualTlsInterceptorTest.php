@@ -7,6 +7,7 @@ namespace KaririCode\Grpc\Tests\Unit\Integration;
 use KaririCode\Grpc\Core\Message\GrpcRequest;
 use KaririCode\Grpc\Core\Message\GrpcResponse;
 use KaririCode\Grpc\Core\Message\Metadata;
+use KaririCode\Grpc\Enum\ProxyCertificateKey;
 use KaririCode\Grpc\Enum\StatusCode;
 use KaririCode\Grpc\Integration\ForwardedClientCertificate;
 use KaririCode\Grpc\Integration\MutualTlsInterceptor;
@@ -252,9 +253,10 @@ final class MutualTlsInterceptorTest extends TestCase
         self::assertNull($this->handled[0]->attribute(MutualTlsInterceptor::CLIENT_CERTIFICATE));
     }
 
-    private function call(TlsConfiguration $config, GrpcRequest $request, FixedClock $clock = new FixedClock('2026-11-27 12:00:00')): GrpcResponse
+    /** @param list<ProxyCertificateKey>|null $proxyKeys */
+    private function call(TlsConfiguration $config, GrpcRequest $request, FixedClock $clock = new FixedClock('2026-11-27 12:00:00'), ?array $proxyKeys = null): GrpcResponse
     {
-        return (new MutualTlsInterceptor($config, $clock))->intercept($request, function (GrpcRequest $request): GrpcResponse {
+        return (new MutualTlsInterceptor(config: $config, clock: $clock, proxyKeys: $proxyKeys))->intercept($request, function (GrpcRequest $request): GrpcResponse {
             $this->handled[] = $request;
 
             return GrpcResponse::ok();
@@ -269,5 +271,71 @@ final class MutualTlsInterceptorTest extends TestCase
     private static function verified(ClientCertificate $certificate): GrpcRequest
     {
         return (new GrpcRequest('a.B', 'C'))->withAttribute(MutualTlsInterceptor::PEER_CERTIFICATE, $certificate);
+    }
+
+    /** nginx does not know Envoy's header and passes on the client's: named keys make it count for nothing. */
+    #[Test]
+    #[Group('fail-closed')]
+    public function onlyTheKeysOfTheNamedFormatAreReadAndAllOthersAreRemoved(): void
+    {
+        $nginx = [ProxyCertificateKey::Verify, ProxyCertificateKey::Subject];
+        $metadata = new Metadata([
+            'x-ssl-client-verify' => 'SUCCESS',
+            'x-ssl-client-dn' => 'CN=billing,O=Acme',
+            'x-ssl-client-sha256' => 'forged by the client',
+            'x-forwarded-client-cert' => 'Subject="CN=admin,O=Acme"',
+            'x-request-id' => 'req-42',
+        ]);
+        $request = new GrpcRequest('a.B', 'C', metadata: $metadata, peer: self::PROXY);
+
+        $ambiguous = $this->call(self::mutual(), $request);
+        $served = $this->call(self::mutual(), $request, proxyKeys: $nginx);
+
+        self::assertSame('Forwarded client certificate is malformed or ambiguous', $ambiguous->status->message, 'without the option the proxy has to remove the key');
+        self::assertTrue($served->isOk());
+        self::assertCount(1, $this->handled);
+        $certificate = $this->handled[0]->attribute(MutualTlsInterceptor::CLIENT_CERTIFICATE);
+        self::assertInstanceOf(ClientCertificate::class, $certificate);
+        self::assertSame(['CN=billing,O=Acme', ''], [$certificate->subjectDn, $certificate->fingerprint]);
+        $left = $this->handled[0]->metadata;
+        self::assertSame([true, true, true, false, false], array_map($left->has(...), ['x-request-id', 'x-ssl-client-verify', 'x-ssl-client-dn', 'x-ssl-client-sha256', 'x-forwarded-client-cert']));
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function aKeyThatTheProxyDoesNotWriteIsNoCertificate(): void
+    {
+        $request = new GrpcRequest('a.B', 'C', metadata: new Metadata(['x-ssl-client-verify' => 'SUCCESS', 'x-ssl-client-dn' => 'CN=admin']), peer: self::PROXY);
+
+        foreach ([[ProxyCertificateKey::Envoy], []] as $keys) {
+            self::assertSame('Client certificate required', $this->call(self::mutual(), $request, proxyKeys: $keys)->status->message);
+        }
+
+        self::assertSame([], $this->handled);
+    }
+
+    /** @return iterable<string, array{string, bool}> an entry of the allow-list, and whether it lets the certificate in */
+    public static function allowedSubjects(): iterable
+    {
+        yield 'as RFC 4514 writes it' => ['CN=billing,O=Acme,C=BR', true];
+        yield 'in the order of the certificate, as 6.1 read it' => ['C=BR,O=Acme,CN=billing', true];
+        yield 'another order' => ['O=Acme,CN=billing,C=BR', false];
+        yield 'another name' => ['CN=admin,O=Acme,C=BR', false];
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    #[DataProvider('allowedSubjects')]
+    #[RequiresPhpExtension('openssl')]
+    public function oneFormOfTheSubjectWorksForThePemAndForTheTransport(string $allowed, bool $letIn): void
+    {
+        $test = TestCertificate::create(['countryName' => 'BR', 'organizationName' => 'Acme', 'commonName' => 'billing']);
+        $config = self::mutual()->withAllowedDns([$allowed]);
+        $forwarded = new GrpcRequest('a.B', 'C', metadata: new Metadata(['x-forwarded-client-cert' => 'Cert="' . rawurlencode($test->pem) . '"']), peer: self::PROXY);
+        $direct = self::verified(ClientCertificate::fromOpenSslCertificate($test->certificate));
+
+        foreach ([$forwarded, $direct] as $request) {
+            self::assertSame($letIn ? StatusCode::Ok : StatusCode::PermissionDenied, $this->call($config, $request, new FixedClock('now'))->status->code);
+        }
     }
 }

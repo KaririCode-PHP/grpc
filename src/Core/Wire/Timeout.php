@@ -53,9 +53,21 @@ final class Timeout
 
     public static function deadline(string $value, \DateTimeImmutable $now): \DateTimeImmutable
     {
-        $microseconds = self::microseconds($value);
+        return self::later(self::microseconds($value), $now);
+    }
 
-        return $now->modify(sprintf('+%d seconds +%d microseconds', intdiv($microseconds, 1_000_000), $microseconds % 1_000_000));
+    /** The instant so many seconds after the given one, to the microsecond. */
+    public static function after(float $seconds, \DateTimeImmutable $now): \DateTimeImmutable
+    {
+        return self::later((int) min(round($seconds * 1_000_000.0), 1e17), $now);
+    }
+
+    /** Added to the timestamp: modify() adds to the clock on the wall, which summer time sets back by an hour. */
+    private static function later(int $microseconds, \DateTimeImmutable $now): \DateTimeImmutable
+    {
+        $total = $now->getMicrosecond() + $microseconds;
+
+        return $now->setTimestamp($now->getTimestamp() + intdiv($total, 1_000_000))->setMicrosecond($total % 1_000_000);
     }
 
     /** The timeout in whole microseconds. */

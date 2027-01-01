@@ -53,7 +53,8 @@ final class JsonCodecTest extends TestCase
         self::assertSame([], $codec->decode(''));
         self::assertSame([], $codec->decode('{}'));
         self::assertSame([], $codec->decode(" \r\n\t{ }\n"));
-        self::assertSame('[]', $codec->encode([]), 'PHP cannot tell an empty array from an empty object');
+        self::assertSame('{}', $codec->encode([]), 'a message is an object, so this codec reads what it wrote');
+        self::assertSame('{"items":[]}', $codec->encode(['items' => []]), 'an empty array inside a message stays a list');
     }
 
     /**
