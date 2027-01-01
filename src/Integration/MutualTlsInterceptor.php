@@ -10,6 +10,7 @@ use KaririCode\Grpc\Core\Message\GrpcResponse;
 use KaririCode\Grpc\Core\Message\Metadata;
 use KaririCode\Grpc\Core\Message\Status;
 use KaririCode\Grpc\Core\Server\SystemClock;
+use KaririCode\Grpc\Enum\ProxyCertificateKey;
 use KaririCode\Http\Core\Security\ClientCertificate;
 use KaririCode\Http\Core\Security\TlsConfiguration;
 use Psr\Clock\ClockInterface;
@@ -38,7 +39,13 @@ use Psr\Clock\ClockInterface;
  * no validity dates refuses expired certificates itself. An XFCC header with
  * more than one element is refused: which element names the client
  * depends on the proxies' settings. A call with two values of one of these
- * keys, or with both formats, is refused for the same reason.
+ * keys, or with both formats, is refused for the same reason. With
+ * $proxyKeys, only the keys it names are read from a trusted proxy, and all
+ * others are removed first.
+ *
+ * withAllowedDns() takes a subject as RFC 4514 writes it, the most specific
+ * attribute first ("CN=billing,O=Acme"), whatever gives the certificate. The
+ * order of the certificate, which OpenSSL gives, matches as well.
  *
  * Thread-safety: immutable; safe to share.
  *
@@ -89,18 +96,26 @@ final readonly class MutualTlsInterceptor implements Interceptor
     /** Attribute this interceptor sets: the ClientCertificate it accepted. */
     public const string CLIENT_CERTIFICATE = 'kariricode.grpc.client_certificate';
 
-    private const array PROXY_KEYS = [
-        'x-forwarded-client-cert', 'x-ssl-client-verify', 'x-ssl-client-dn', 'x-client-dn', 'x-ssl-client-issuer',
-        'x-client-issuer-dn', 'x-ssl-client-serial', 'x-ssl-client-sha256', 'x-ssl-client-fingerprint',
-        'x-ssl-client-cert', 'x-ssl-client-notbefore', 'x-ssl-client-notafter',
-    ];
-
     private const string AMBIGUOUS = 'Forwarded client certificate is malformed or ambiguous';
 
+    /** @var list<string> Every key that a proxy of one format or the other writes */
+    private array $keys;
+
+    /** @var list<string> The keys that the application's proxies do not write */
+    private array $foreign;
+
+    /**
+     * @param list<ProxyCertificateKey>|null $proxyKeys the keys that the trusted proxies write; null reads all of them, of
+     *                                                  both formats, and the proxies then have to remove the ones they do not write
+     */
     public function __construct(
         private TlsConfiguration $config,
         private ClockInterface $clock = new SystemClock(),
-    ) {}
+        ?array $proxyKeys = null,
+    ) {
+        $this->keys = array_column(ProxyCertificateKey::cases(), 'value');
+        $this->foreign = $proxyKeys === null ? [] : array_values(array_diff($this->keys, array_column($proxyKeys, 'value')));
+    }
 
     #[\Override]
     public function intercept(GrpcRequest $request, \Closure $next): GrpcResponse
@@ -108,10 +123,12 @@ final readonly class MutualTlsInterceptor implements Interceptor
         $verified = self::certificateIn($request->attribute(self::PEER_CERTIFICATE));
 
         if ($verified === null && $request->peer !== '' && $this->config->isTrustedProxy($request->peer)) {
-            return $this->decide(certificate: self::fromProxy($request->metadata), request: $request, next: $next);
+            $known = $this->foreign === [] ? $request : $request->withMetadata(self::without($this->foreign, $request->metadata));
+
+            return $this->decide(certificate: $this->fromProxy($known->metadata), request: $known, next: $next);
         }
 
-        return $this->decide(certificate: $verified, request: $request->withMetadata(self::withoutProxyKeys($request->metadata)), next: $next);
+        return $this->decide(certificate: $verified, request: $request->withMetadata(self::without($this->keys, $request->metadata)), next: $next);
     }
 
     private static function certificateIn(mixed $attribute): ?ClientCertificate
@@ -147,15 +164,22 @@ final readonly class MutualTlsInterceptor implements Interceptor
         return match (true) {
             !$certificate->isWithinValidityPeriod($this->clock->now()) => Status::unauthenticated('Client certificate is expired or not yet valid'),
             $this->config->hasFingerprintPinning() && !$this->config->isFingerprintTrusted($certificate->fingerprint) => Status::unauthenticated('Client certificate is not pinned'),
-            !$this->config->isDnAllowed($certificate->subjectDn) => Status::permissionDenied('Client certificate is not authorized'),
+            !$this->isAllowed($certificate) => Status::permissionDenied('Client certificate is not authorized'),
             default => null,
         };
     }
 
-    /** The certificate a trusted proxy forwarded, null for none, or the status that refuses the call. */
-    private static function fromProxy(Metadata $metadata): ClientCertificate|Status|null
+    /** OpenSSL gives the subject in the order of the certificate, and an allow-list may still have that order. */
+    private function isAllowed(ClientCertificate $certificate): bool
     {
-        if (self::isAmbiguous($metadata)) {
+        return $this->config->isDnAllowed($certificate->subjectDn)
+            || ($certificate->pem !== '' && $this->config->isDnAllowed(ForwardedClientCertificate::reversed($certificate->subjectDn)));
+    }
+
+    /** The certificate a trusted proxy forwarded, null for none, or the status that refuses the call. */
+    private function fromProxy(Metadata $metadata): ClientCertificate|Status|null
+    {
+        if ($this->isAmbiguous($metadata)) {
             return Status::unauthenticated(self::AMBIGUOUS);
         }
 
@@ -170,18 +194,18 @@ final readonly class MutualTlsInterceptor implements Interceptor
         $verify = strtoupper($metadata->get('x-ssl-client-verify') ?? '');
 
         return match ($verify) {
-            'SUCCESS' => ClientCertificate::fromProxyHeaders(self::proxyHeaders($metadata)),
+            'SUCCESS' => ClientCertificate::fromProxyHeaders($this->proxyHeaders($metadata)),
             '', 'NONE' => null,
             default => Status::unauthenticated('Client certificate verification failed'),
         };
     }
 
     /** A proxy writes one format, and each key once; anything else does not say which certificate it verified. */
-    private static function isAmbiguous(Metadata $metadata): bool
+    private function isAmbiguous(Metadata $metadata): bool
     {
         $present = 0;
 
-        foreach (self::PROXY_KEYS as $key) {
+        foreach ($this->keys as $key) {
             $values = count($metadata->getAll($key));
 
             if ($values > 1) {
@@ -197,11 +221,11 @@ final readonly class MutualTlsInterceptor implements Interceptor
     /**
      * @return array<string, string>
      */
-    private static function proxyHeaders(Metadata $metadata): array
+    private function proxyHeaders(Metadata $metadata): array
     {
         $headers = [];
 
-        foreach (self::PROXY_KEYS as $key) {
+        foreach ($this->keys as $key) {
             $value = $metadata->get($key);
 
             if ($value !== null) {
@@ -212,9 +236,10 @@ final readonly class MutualTlsInterceptor implements Interceptor
         return $headers;
     }
 
-    private static function withoutProxyKeys(Metadata $metadata): Metadata
+    /** @param list<string> $keys */
+    private static function without(array $keys, Metadata $metadata): Metadata
     {
-        foreach (self::PROXY_KEYS as $key) {
+        foreach ($keys as $key) {
             $metadata = $metadata->has($key) ? $metadata->withoutKey($key) : $metadata;
         }
 

@@ -67,4 +67,12 @@ final class InvalidLimitException extends ConfigurationException implements Inva
 
         return $failure;
     }
+
+    public static function notAPositiveTime(string $limit): self
+    {
+        $failure = new self('The limit ' . self::quote($limit) . ' must be a finite number of seconds above 0.');
+        $failure->limit = $limit;
+
+        return $failure;
+    }
 }

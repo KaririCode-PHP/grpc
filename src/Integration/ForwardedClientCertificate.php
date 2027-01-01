@@ -12,7 +12,9 @@ use KaririCode\Http\Core\Security\ClientCertificate;
  * semicolons; a value with a comma, semicolon or equals sign is quoted,
  * with \" for a quote. certificate() builds the client certificate of one
  * element from its URL-encoded PEM (Cert) when OpenSSL reads it, which
- * also gives the validity dates, or else from Subject and Hash.
+ * also gives the validity dates, or else from Subject and Hash. The subject
+ * has one form either way, that of RFC 4514 and of the proxies: the most
+ * specific attribute first, "CN=client-7,O=Acme,C=BR".
  *
  * ARFA 1.3: P4 (a proxy format as a domain value). Spec V4.3.3: final,
  * stateless functions.
@@ -47,7 +49,10 @@ use KaririCode\Http\Core\Security\ClientCertificate;
 final class ForwardedClientCertificate
 {
     /** One Key=Value pair and the separator after it, from the current offset. */
-    private const string PAIR = '/\G([A-Za-z]+)=("(?:[^"\\\\]|\\\\.)*"|[^,;"]*)([;,]|\z)/';
+    private const string PAIR = '/\G([A-Za-z]++)=("(?:[^"\\\\]++|\\\\.)*+"|[^,;"]*+)([;,]|\z)/';
+
+    /** One attribute of a distinguished name, with its escapes. */
+    private const string ATTRIBUTE = '/(?:[^,\\\\]++|\\\\.)++/s';
 
     /** Keys an element holds once; By, URI and DNS may repeat. */
     private const array SINGLE = ['hash', 'cert', 'subject'];
@@ -96,9 +101,29 @@ final class ForwardedClientCertificate
         $pem = rawurldecode($element['cert'] ?? '');
         $parsed = function_exists('openssl_x509_read') ? Silently::run(static fn(): \OpenSSLCertificate|false => openssl_x509_read($pem)) : null;
 
-        return $parsed instanceof \OpenSSLCertificate
-            ? ClientCertificate::fromOpenSslCertificate($parsed)
-            : new ClientCertificate(subjectDn: $element['subject'] ?? '', fingerprint: $element['hash'] ?? '');
+        if (!$parsed instanceof \OpenSSLCertificate) {
+            return new ClientCertificate(subjectDn: $element['subject'] ?? '', fingerprint: $element['hash'] ?? '');
+        }
+
+        $read = ClientCertificate::fromOpenSslCertificate($parsed);
+
+        return new ClientCertificate(
+            subjectDn: self::reversed($read->subjectDn),
+            issuerDn: self::reversed($read->issuerDn),
+            serialNumber: $read->serialNumber,
+            fingerprint: $read->fingerprint,
+            validFrom: $read->validFrom,
+            validTo: $read->validTo,
+            pem: $read->pem,
+        );
+    }
+
+    /** The distinguished name from its other end: OpenSSL lists it as the certificate does, and RFC 4514 writes it backwards. */
+    public static function reversed(string $distinguishedName): string
+    {
+        return preg_match_all(self::ATTRIBUTE, $distinguishedName, $attributes) === false
+            ? $distinguishedName
+            : implode(',', array_reverse($attributes[0]));
     }
 
     private static function unquote(string $value): string

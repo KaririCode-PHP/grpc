@@ -6,8 +6,39 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `Core\Handler\DeadlinePolicy`, an option of `UnaryHandler`: the deadline of a call
+  that names none, and the longest one a client may ask for (ADR-001).
+- `MutualTlsInterceptor` takes `$proxyKeys`, a list of `Enum\ProxyCertificateKey`: the
+  keys that the trusted proxies write. All others are removed before anything is read,
+  so a proxy no longer has to remove the keys of a format it does not know (ADR-005).
+- `Timeout::after()` gives the instant so many seconds after another.
+
+### Changed
+
+- **Breaking:** `Integration\Silently`, a helper that runs one OpenSSL call, is
+  `@internal`. Code that used it sets its own error handler.
+- `JsonCodec::encode([])` gives `{}`, the message without fields. It gave `[]`, which
+  the codec itself refuses. An empty array inside a message stays `[]` (ADR-002).
+- A certificate read from a forwarded PEM has its subject and issuer in the form of
+  RFC 4514, the most specific attribute first (`CN=billing,O=Acme`), like the text that
+  a proxy sends. An allow-list in the order of the certificate still matches (ADR-005).
+
+### Fixed
+
+- An exception whose own `clientMessage()` threw left `UnaryHandler::handle()` as that
+  second exception. Both go to `onError` and the call ends with `INTERNAL`.
+- A deadline that an interceptor sets is checked before the service is called and when
+  it returns.
+- `Timeout::deadline()` was an hour late when the given time is in a zone with summer
+  time and the deadline crosses its end.
+- A quoted value of `x-forwarded-client-cert` above 8,188 bytes, such as a `Chain` of
+  four RSA-4096 certificates, was refused as malformed.
+
 ### Documentation
 
+- SECURITY.md names the residual risk of each threat.
 - SECURITY.md has a section on the supply chain: the runtime dependencies, the locks and
   what CI and a release check.
 

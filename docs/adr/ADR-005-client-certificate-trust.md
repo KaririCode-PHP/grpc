@@ -63,6 +63,24 @@ Specification 4.11.0 §32.3, made for security.
   format the proxy leaves alone when that one is the only one present. An option
   that names the format is a question for a later minor version.
 
+## Amendment — 7.0.0 (2027-01-01): the keys a proxy writes, and one form of the subject
+
+- `MutualTlsInterceptor` takes `$proxyKeys`, a list of `Enum\ProxyCertificateKey`:
+  the keys that the trusted proxies write. All others are removed before anything
+  is read, so a proxy no longer has to remove the keys of a format it does not
+  know. It still has to write, or remove, each key of the list on every request.
+  Without the option the interceptor reads both formats, as before.
+- The subject has one form, that of RFC 4514: the most specific attribute first.
+  OpenSSL lists it in the order of the certificate, so a forwarded PEM gave another
+  text than the `Subject` beside it, and an allow-list needed both.
+  `ForwardedClientCertificate` turns the order around. The certificate of the
+  transport comes from the application, which may have read it with
+  `ClientCertificate::fromOpenSslCertificate()`; the allow-list therefore matches
+  either order of a certificate whose PEM is known.
+- The pattern of an element uses possessive quantifiers. PCRE ran out of its stack
+  on a quoted value above 8,188 bytes, such as a `Chain` of four certificates, and
+  the call was refused as malformed.
+
 ## Consequences
 
 - A client that reaches the server directly cannot impersonate anyone with

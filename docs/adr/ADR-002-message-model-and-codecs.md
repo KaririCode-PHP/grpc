@@ -34,6 +34,13 @@ codec, so a transport had to pick one and fill the array.
   server-side values, such as the certificate the transport verified;
   metadata is what the client sent.
 
+## Amendment — 7.0.0 (2027-01-01): an empty message is an object
+
+`JsonCodec::encode([])` gives `{}`. A message is one JSON object, and the codec
+itself refuses the `[]` it used to write (1919). An empty array inside a message
+is still written as `[]`, because there it may be a list: a field that must be an
+empty object takes `new \stdClass()`.
+
 ## Consequences
 
 - Protobuf services work with the classes protoc generates
@@ -42,8 +49,7 @@ codec, so a transport had to pick one and fill the array.
   implementation in this package.
 - Interceptors that need the content decode it themselves; most work on
   metadata and statuses alone.
-- Encoding an empty PHP array gives `[]`; a handler that must send an empty
-  JSON object sends `{}` or an object.
+- Encoding an empty PHP array gave `[]` until 7.0.0 (see the amendment).
 
 ## Alternatives Considered
 
