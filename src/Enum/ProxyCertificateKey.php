@@ -12,7 +12,10 @@ namespace KaririCode\Grpc\Enum;
  *
  * - Envoy writes one key, Envoy.
  * - nginx, Apache and HAProxy write the keys that their configuration sets:
- *   Verify, and with it the subject, the fingerprint or the PEM.
+ *   Verify, and with it the subject and the PEM. Fingerprints that are
+ *   pinned need the PEM, Certificate: kariricode/http 7 computes the
+ *   fingerprint and does not read Sha256 or Fingerprint, which 6.x does
+ *   when there is no PEM.
  *
  * ARFA 1.3: P4 (the formats of proxies as a domain value). Spec V4.3.3:
  * string-backed enum; the value is the key.

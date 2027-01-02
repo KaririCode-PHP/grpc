@@ -81,6 +81,24 @@ Specification 4.11.0 §32.3, made for security.
   on a quoted value above 8,188 bytes, such as a `Chain` of four certificates, and
   the call was refused as malformed.
 
+## Amendment — 7.0.0 (2027-01-01): kariricode/http 7 and the fingerprint
+
+The package accepts kariricode/http 6 and 7. The policy is that package's, so what 7
+refuses is refused here too:
+
+- `TlsConfiguration` takes only SHA-256 digests as pins (1769). The
+  `$ssl_client_fingerprint` of nginx is SHA-1, and matches no computed fingerprint.
+- `ClientCertificate::fromProxyHeaders()` computes the fingerprint from
+  `x-ssl-client-cert`. 6.x took the one in `x-ssl-client-sha256` or
+  `x-ssl-client-fingerprint` when no certificate came with it. With pins, a proxy
+  therefore forwards the certificate; without it the call is refused, UNAUTHENTICATED.
+  The two keys stay in `ProxyCertificateKey`: 6.x reads them, and they are removed from
+  the metadata of everyone else.
+- The `Hash` of Envoy's element still gives the fingerprint when the element has no
+  `Cert`. Envoy defines it as the SHA-256 digest of the certificate and computes it
+  itself, so the doubt that made kariricode/http stop reading a header, a digest of
+  another kind, does not exist there. A SHA-1 digest in its place matches no pin.
+
 ## Consequences
 
 - A client that reaches the server directly cannot impersonate anyone with

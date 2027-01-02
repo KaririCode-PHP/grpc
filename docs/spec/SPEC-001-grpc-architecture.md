@@ -16,7 +16,7 @@ the calls and uses these types.
 
 Dependencies: `kariricode/contract` ^2.14.1 (the field errors of a
 failure), `kariricode/exception` ^3.0 (family bases, code table, `Failure`),
-`kariricode/http` ^6.0.1 (TLS configuration and client certificates) and
+`kariricode/http` ^6.0.1 or ^7.0 (TLS configuration and client certificates) and
 `kariricode/router` ^6.0.1, both imported only by `src/Integration`, and
 `psr/clock` ^1.0. ext-openssl is suggested for forwarded PEMs.
 
@@ -157,8 +157,10 @@ are set (UNAUTHENTICATED), a DN outside the allowed list (PERMISSION_DENIED),
 and a missing certificate when one is required (UNAUTHENTICATED). The DN has the
 form of RFC 4514, the most specific attribute first, whether it comes from the
 forwarded PEM or from the proxy's text; the allowed list also matches the order
-of the certificate, which `ClientCertificate::fromOpenSslCertificate()` gives. Handlers read the accepted certificate from
-`CLIENT_CERTIFICATE` (ADR-005).
+of the certificate, which `ClientCertificate::fromOpenSslCertificate()` gives. A pin
+is a SHA-256 digest; with kariricode/http 7 the fingerprint of x-ssl-client-* metadata
+is computed from x-ssl-client-cert and from nothing else. Handlers read the accepted
+certificate from `CLIENT_CERTIFICATE` (ADR-005).
 
 ## 9. Router integration
 

@@ -27,8 +27,11 @@ use Psr\Clock\ClockInterface;
  * certificate must be within its validity period on the injected clock,
  * when its dates are known,
  * its subject DN allowed, and its fingerprint pinned when pins are set (a
- * certificate without fingerprint is refused). Handlers read the accepted
- * certificate from the CLIENT_CERTIFICATE attribute.
+ * certificate without fingerprint is refused). Pins are SHA-256 digests; a
+ * proxy that writes x-ssl-client-* forwards the certificate itself, in
+ * x-ssl-client-cert, because kariricode/http 7 computes the fingerprint and
+ * reads none from a key. Handlers read the accepted certificate from the
+ * CLIENT_CERTIFICATE attribute.
  *
  * ARFA 1.3: P4 (the TLS policy of kariricode/http reused). Spec V4.3.3:
  * final readonly.

@@ -113,7 +113,8 @@ the methods of a service with its flows; neither is required.
 - `kariricode/contract`, `kariricode/exception`, `kariricode/http`,
   `kariricode/router` and `psr/clock`, which Composer installs
 - ext-openssl, optional: with it, the PEM that Envoy forwards in
-  `x-forwarded-client-cert` gives the certificate's validity dates
+  `x-forwarded-client-cert` gives the certificate's validity dates, and the one in
+  `x-ssl-client-cert` its fingerprint
 - to serve calls over the network, an HTTP/2 server that can send trailers
 
 ## Installation
@@ -316,6 +317,13 @@ anyone else, the proxy metadata is removed.
   in `x-forwarded-client-cert`, or from `x-ssl-client-notbefore` and
   `x-ssl-client-notafter`. A proxy that forwards none must refuse expired
   certificates itself.
+- To pin certificates, give `withTrustedFingerprints()` their SHA-256 digests, 64
+  hexadecimal digits with or without colons; kariricode/http 7 refuses any other
+  value (1769). A proxy that writes `x-ssl-client-*` then has to forward the
+  certificate in `x-ssl-client-cert` (nginx `$ssl_client_escaped_cert`), and
+  ext-openssl has to be there: kariricode/http 7 computes the fingerprint and reads
+  none from `x-ssl-client-sha256` or `-fingerprint`, so without the certificate the
+  call is refused. Envoy's `Hash` is a SHA-256 digest and is compared as it is.
 - `withAllowedDns()` compares the whole subject as text, in the form of RFC 4514:
   the most specific attribute first and a comma without a space between two, such
   as `CN=billing,O=Acme`. A subject read from a forwarded PEM gets that form; one
@@ -440,6 +448,10 @@ The 51 public types tagged `@api` are covered: within 7.x, a release does not re
   ([Client certificates](#client-certificates-mtls)) and give the handler a
   `DeadlinePolicy` ([Deadlines](#deadlines)). Both are options: without them nothing
   changes.
+- kariricode/http 6 and 7 are both accepted. Before you let Composer install 7, pin
+  SHA-256 digests only, and have a proxy that writes `x-ssl-client-*` forward the
+  certificate ([Client certificates](#client-certificates-mtls)). To stay on 6, add
+  `"kariricode/http": "^6.3"` to your own `composer.json`.
 
 ### From 6.0
 

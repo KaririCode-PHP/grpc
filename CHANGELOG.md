@@ -24,6 +24,13 @@ follows [Semantic Versioning](https://semver.org/).
 - A certificate read from a forwarded PEM has its subject and issuer in the form of
   RFC 4514, the most specific attribute first (`CN=billing,O=Acme`), like the text that
   a proxy sends. An allow-list in the order of the certificate still matches (ADR-005).
+- `kariricode/http` 7.0 is accepted beside 6.x. With 7.0, `MutualTlsInterceptor` refuses
+  more (ADR-005): a pin that is not a SHA-256 digest (`InvalidFingerprintException`,
+  1769), and, with pins, a call whose proxy sends `x-ssl-client-sha256` or `-fingerprint`
+  without the certificate in `x-ssl-client-cert`. Envoy's `Hash` counts as before.
+- With kariricode/http 7.0, a broken answer that its `HttpClient` gets inside a service
+  (`UnparsableResponseException`, 1782) ends the call with `UNAVAILABLE` and goes to
+  `onError`. With http 6.x the client got `INVALID_ARGUMENT`.
 
 ### Fixed
 
