@@ -24,6 +24,9 @@ follows [Semantic Versioning](https://semver.org/).
 - A certificate read from a forwarded PEM has its subject and issuer in the form of
   RFC 4514, the most specific attribute first (`CN=billing,O=Acme`), like the text that
   a proxy sends. An allow-list in the order of the certificate still matches (ADR-005).
+- `kariricode/contract` ^3.0 is required, and 2.x is no longer accepted. This package used none of the types
+  that 3.0 removes, so nothing else changes with it. While another package of a project asks for 2.x,
+  Composer keeps the release before this one.
 
 ### Fixed
 
