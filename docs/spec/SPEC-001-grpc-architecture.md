@@ -14,7 +14,7 @@ kariricode/router. It does not implement HTTP/2, TLS or compression, and it
 does not serve streaming calls; a transport (an HTTP/2 server) carries
 the calls and uses these types.
 
-Dependencies: `kariricode/contract` ^2.14.1 (the field errors of a
+Dependencies: `kariricode/contract` ^3.0 (the field errors of a
 failure), `kariricode/exception` ^3.0 (family bases, code table, `Failure`),
 `kariricode/http` ^6.0.1 (TLS configuration and client certificates) and
 `kariricode/router` ^6.0.1, both imported only by `src/Integration`, and
