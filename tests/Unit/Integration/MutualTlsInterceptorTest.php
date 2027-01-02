@@ -83,9 +83,11 @@ final class MutualTlsInterceptorTest extends TestCase
     }
 
     #[Test]
+    #[RequiresPhpExtension('openssl')]
     public function aTrustedProxysHeadersCarryTheCertificate(): void
     {
-        $metadata = new Metadata(['x-ssl-client-verify' => 'success', 'x-ssl-client-dn' => 'CN=billing,O=Acme', 'x-ssl-client-sha256' => 'ab:cd']);
+        $test = TestCertificate::create();
+        $metadata = new Metadata(['x-ssl-client-verify' => 'success', 'x-ssl-client-dn' => 'CN=billing,O=Acme', 'x-ssl-client-cert' => rawurlencode($test->pem)]);
 
         $response = $this->call(self::mutual(), new GrpcRequest('a.B', 'C', metadata: $metadata, peer: self::PROXY));
 
@@ -93,7 +95,7 @@ final class MutualTlsInterceptorTest extends TestCase
         $certificate = $this->handled[0]->attribute(MutualTlsInterceptor::CLIENT_CERTIFICATE);
         self::assertInstanceOf(ClientCertificate::class, $certificate);
         self::assertSame('billing', $certificate->commonName());
-        self::assertSame('ab:cd', $certificate->fingerprint);
+        self::assertSame($test->fingerprint, $certificate->fingerprint, 'computed from the forwarded certificate');
         self::assertSame('SUCCESS', strtoupper((string) $this->handled[0]->metadata->get('x-ssl-client-verify')), 'a trusted proxy keeps its metadata');
     }
 
@@ -218,14 +220,49 @@ final class MutualTlsInterceptorTest extends TestCase
     #[Group('fail-closed')]
     public function pinningRefusesUnpinnedCertificatesAndThoseWithoutFingerprint(): void
     {
-        $config = self::mutual()->withTrustedFingerprints(['AB:CD:EF']);
-        $pinned = new ClientCertificate('CN=billing', fingerprint: 'abcdef');
-        $other = new ClientCertificate('CN=billing', fingerprint: '012345');
+        $digest = hash('sha256', 'the certificate of billing');
+        $config = self::mutual()->withTrustedFingerprints([strtoupper(implode(':', str_split($digest, 2)))]);
+        $pinned = new ClientCertificate('CN=billing', fingerprint: $digest);
+        $other = new ClientCertificate('CN=billing', fingerprint: hash('sha256', 'another certificate'));
         $none = new ClientCertificate('CN=billing');
 
         self::assertTrue($this->call($config, self::verified($pinned))->isOk());
         self::assertSame('Client certificate is not pinned', $this->call($config, self::verified($other))->status->message);
         self::assertSame('Client certificate is not pinned', $this->call($config, self::verified($none))->status->message);
+    }
+
+    /** A proxy that passes x-ssl-client-sha256 on as the client sent it gives nobody a pinned identity. */
+    #[Test]
+    #[Group('fail-closed')]
+    #[RequiresPhpExtension('openssl')]
+    public function aPinIsComparedWithTheForwardedCertificateAndNotWithTheDigestBesideIt(): void
+    {
+        $pinned = TestCertificate::create();
+        $other = TestCertificate::create();
+        $config = self::mutual()->withTrustedFingerprints([$pinned->fingerprint]);
+        $forwarded = static fn(TestCertificate $certificate): GrpcRequest => new GrpcRequest('a.B', 'C', metadata: new Metadata([
+            'x-ssl-client-verify' => 'SUCCESS',
+            'x-ssl-client-dn' => 'CN=billing',
+            'x-ssl-client-cert' => rawurlencode($certificate->pem),
+            'x-ssl-client-sha256' => $pinned->fingerprint,
+        ]), peer: self::PROXY);
+
+        self::assertTrue($this->call($config, $forwarded($pinned))->isOk());
+        self::assertSame('Client certificate is not pinned', $this->call($config, $forwarded($other))->status->message);
+    }
+
+    /** Envoy documents Hash as the SHA-256 digest of the certificate, so it is compared with the pins as it is. */
+    #[Test]
+    #[Group('fail-closed')]
+    public function aPinMatchesTheHashThatEnvoyComputes(): void
+    {
+        $digest = hash('sha256', 'the certificate of billing');
+        $config = self::mutual()->withTrustedFingerprints([$digest]);
+        $forwarded = static fn(string $hash): GrpcRequest => new GrpcRequest('a.B', 'C', metadata: new Metadata(['x-forwarded-client-cert' => 'Hash=' . $hash . ';Subject="CN=billing"']), peer: self::PROXY);
+
+        self::assertTrue($this->call($config, $forwarded($digest))->isOk());
+        self::assertSame('Client certificate is not pinned', $this->call($config, $forwarded(hash('sha256', 'another certificate')))->status->message);
+        self::assertSame('Client certificate is not pinned', $this->call($config, $forwarded(sha1('the certificate of billing')))->status->message);
     }
 
     #[Test]
